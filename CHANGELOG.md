@@ -2,6 +2,9 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 74 (December 4)
+- A section drill now says where to go next, at two stopping points. When every question in the section has been seen and none is due, the end screen and the "Nothing is due here today" screen name the next section with questions you haven't met, with a button to start it. After a pass with Due today turned off, the end screen says that questions not yet due gain little from another pass today, and names the same section. With every section seen, it offers the day's reviews in other sections. Mixed, hardest, practice-exam and basics drills are unchanged.
+
 ## 73 (December 4)
 - The congratulations screen now opens with a burst of confetti thrown from the tower's tip, rings spread out from the tower, and a phone that can vibrate does. Under the heading: "Wouldn't that be just like you?", then your own numbers (answers given, days studied, questions mastered), then "What happens next" as numbered steps with links. For Technician: the certificate, the FCC's email and the $35 fee, the 10 days to pay, the call sign in the license search. For General: the certificate, /AG, no fee.
 - Anyone can say they passed, exam date or not: with no date set, home has a "Taken the exam already? I passed" line once the estimate shows.

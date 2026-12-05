@@ -675,10 +675,23 @@ function about(){
   $("back").onclick=goHome;
 }
 
+/* ---------- moving on ----------
+   A section whose cards are all seen and resting has nothing more to give today, and a pass over cards that are not due
+   adds little. At those two points a section drill names where to go instead: the first other section with questions
+   not yet met, or failing that the day's reviews. A suggestion, never a gate. */
+function moveOn(deck){
+  const nx=POOL.find(d=>d!==deck&&stats(d).seen<stats(d).total);
+  if(nx){const s=stats(nx),n=s.total-s.seen;
+    return {go:nx.id,label:`${s.seen?"Keep going with":"Start"} ${nx.code}: ${esc(nx.name)}`,line:`${nx.code} has ${n} ${n===1?"question":"questions"} you haven't met.`}}
+  const due=POOL.reduce((a,d)=>a+(d===deck?0:reviewsDue(d)),0);
+  return due?{go:"due",label:due===1?"Review the 1 due question":`Review all ${due} due questions`,line:`Other sections have ${due} due today.`}:null;
+}
+const moveOnBtn=m=>`<button class="btn" id="moveOn">${m.label}</button>`;
+
 /* ---------- question drills ---------- */
 function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
   const app=$("app");prefs.dueOnly=!primer;
-  const list=!!cards,decks=mixed?POOL:list?[]:[deck];
+  const list=!!cards,decks=mixed?POOL:list?[]:[deck],section=!!deck&&!primer;
   const all=list?cards:decks.flatMap(d=>d.Q.map(q=>({d,q})));
   const grpOf=(d,id)=>d.id==="math"?(C.mathGroups.includes(id.slice(0,3))?id.slice(0,3):"X"):id.slice(0,3);
   let group="all",items=[],i=0,done=0,fr=0,fd=0,shown=null,startPool=[],metAtStart=false;
@@ -745,13 +758,19 @@ function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
     status();const c=$("card");keepInView(c);
     if(!items.length){c.innerHTML=mixed?`<p class="q">Nothing is due for review today.</p><p>Spacing works best when cards rest. Come back tomorrow, or go back to all sections and open one to practice anyway.</p>`
       :list?`<p class="q">Nothing here.</p><p>No question has been missed more than once without being mastered since.</p>`
-      :dueOnly()?`<p class="q">Nothing is due here today.</p><p>Spacing works best when cards rest. Come back tomorrow, or turn off Due today to practice anyway.</p>`:`<p class="q">No questions match.</p>`;return}
+      :dueOnly()?`<p class="q">Nothing is due here today.</p><p>Spacing works best when cards rest. Come back tomorrow, or turn off Due today to practice anyway.</p>`:`<p class="q">No questions match.</p>`;
+      const m=section&&dueOnly()&&group==="all"?moveOn(deck):null;
+      if(m){c.innerHTML+=`<p class="nudge">${m.line}</p><div class="actions">${moveOnBtn(m)}</div>`;$("moveOn").onclick=()=>go(m.go)}
+      return}
     if(i>=items.length){
       const pct=Math.round(fr/Math.max(fd,1)*100),left=inGroup().filter(due).length,t=dayNum();
       const tom=inGroup().filter(x=>{const r=srsOf(x.d.id)[x.q[0]];return r&&r.due===t+1}).length;
-      c.innerHTML=`<div class="end"><h2>${fr}/${fd}</h2><p>${pct}% right on the first try.${fd&&fr===fd?"":` The exam pass mark is ${Math.round(C.pass/C.examQ*100)}%.`}</p>${todayLine(metAtStart)}${dueOnly()?`<p>${left?`${left} more ${left===1?"question is":"questions are"} due today.`:"That's everything due today."} ${tom} will be back tomorrow.</p>`:""}</div>
-      <div class="actions"><button class="btn" id="home">Back to all sections</button>${dueOnly()&&!left?"":`<button class="btn ghost" id="again">Start over</button>`}</div>`;
-      $("home").onclick=goHome;if($("again"))$("again").onclick=start;say(c.querySelector(".end").textContent);
+      /* Where to go next: after a pass over cards that were not due, or once every card in the section is seen and resting. */
+      const resting=section&&dueOnly()&&!deck.Q.some(q=>isDue(deck.id,q[0])),m=section&&(!dueOnly()||resting)?moveOn(deck):null;
+      const why=!m?"":resting?`Every ${deck.code} question has been seen and now waits for its review day.`:"Questions that aren't due gain little from another pass today.";
+      c.innerHTML=`<div class="end"><h2>${fr}/${fd}</h2><p>${pct}% right on the first try.${fd&&fr===fd?"":` The exam pass mark is ${Math.round(C.pass/C.examQ*100)}%.`}</p>${todayLine(metAtStart)}${dueOnly()?`<p>${left?`${left} more ${left===1?"question is":"questions are"} due today.`:"That's everything due today."} ${tom} will be back tomorrow.</p>`:""}${m?`<p class="nudge">${why} ${m.line}</p>`:""}</div>
+      <div class="actions">${m?moveOnBtn(m):""}<button class="btn${m?" ghost":""}" id="home">Back to all sections</button>${dueOnly()&&!left?"":`<button class="btn ghost" id="again">Start over</button>`}</div>`;
+      $("home").onclick=goHome;if($("again"))$("again").onclick=start;if(m)$("moveOn").onclick=()=>go(m.go);say(c.querySelector(".end").textContent);
       if(fd&&fr===fd)wink(`${fr} out of ${fd}`,"Wouldn't that be just like you?");
       return;
     }

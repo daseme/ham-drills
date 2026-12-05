@@ -46,6 +46,8 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font
 .ask .later{margin-top:12px;font-size:14px}.ask .linkbtn{color:var(--ink)}
 .ask.kind{background:var(--panel);border:1px solid var(--line)}
 /* passed: confetti and balloons over the page, the tower sending its waves */
+/* where to go next, at the end of a section drill */
+.nudge{margin:10px 0 0;font-weight:700}
 .won{text-align:center}
 .won .back{display:block}
 .won h1{font-size:clamp(48px,15vw,84px);color:var(--amber);margin:10px 0 8px;animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}

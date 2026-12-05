@@ -109,6 +109,8 @@ The page is a hash router (`route`): home, a deck's drill (`#t1`), a primer dril
 
 In a drill, reviews come first, shuffled; new cards follow grouped by topic in pool order, each topic's primer shown before its first new card. Answer order is shuffled except where an option reads "All these choices are correct". A list drill (`drill({cards})`, used by `#hard` and `#exam/missed`) runs the cards it is given in that order, due or not. A miss comes back four places on as a repeat (`re`), which counts for nothing on the first-try score. The three counter lines are shared (`sessionLine`, `posLine`, `scoreLine`): the session line counts the session's own start pool (`startPool`, set in `start`), so it reads "N due today, M still to get right" and M never exceeds N however the day rolls over; the position counts the list with its repeats; the score counts distinct items. Each group chip in a section drill counts the cards whose last answer was a miss (`lastMissed`: level 0 with `due` still equal to `fail`).
 
+At two stopping points a section drill names where to go next (`moveOn`): the first other pool section with questions not yet met, or failing that the reviews due in other sections. One is the end screen or the empty screen once every card in the section is seen and none is due; the other is the end of a pass with Due today off. It is a line and a button, never a gate, and mixed, list and primer drills do not show it.
+
 `hardCards` lists the pool and math cards missed at least twice (`w`) and not mastered, hardest first, one entry per question id.
 
 ## Practice exam
