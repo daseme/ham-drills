@@ -2,6 +2,11 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 73 (December 4)
+- The congratulations screen now opens with a burst of confetti thrown from the tower's tip, rings spread out from the tower, and a phone that can vibrate does. Under the heading: "Wouldn't that be just like you?", then your own numbers (answers given, days studied, questions mastered), then "What happens next" as numbered steps with links. For Technician: the certificate, the FCC's email and the $35 fee, the 10 days to pay, the call sign in the license search. For General: the certificate, /AG, no fee.
+- Anyone can say they passed, exam date or not: with no date set, home has a "Taken the exam already? I passed" line once the estimate shows.
+- The question now has three answers. "Not this time" gets a kind word, a drill of your hardest questions, a practice exam and a new date. "I haven't taken it yet" clears the date and offers a new one.
+
 ## 72 (December 4)
 - From the day after your exam date, home asks "Did you pass?". Yes opens a congratulations screen: confetti, balloons, the badge tower sending its waves, and what happens next for that exam. Home then keeps a "You passed" line with a way back to the screen and an Undo. Not yet clears the date, keeps all progress and offers a new date. On exam day itself the line has an "I passed" link.
 - The pass is saved as `passed` and travels in the backup. With reduced motion the confetti and balloons sit still in a band at the top.

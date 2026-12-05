@@ -46,10 +46,11 @@ test("the celebration opens only for someone who passed",()=>{
   assert.ok(html(a).includes("Did you pass?"),"home instead");
 });
 
-test("not yet clears the date, keeps progress and offers a new date",()=>{
+test("haven't taken it yet clears the date, keeps progress and offers a new date",()=>{
   const rec=JSON.stringify({T1A01:{lv:1,due:T+1,last:T-1,fail:null,n:1,w:0}});
   const a=at(T-2,{storage:{"hamdrill:examDay":String(T-2),"hamdrill:srs:t1":rec}});
-  a.run("home();$('passNo').onclick()");
+  a.run("home();$('passLater').onclick()");
+  assert.ok(!html(a).includes("hard day"));
   assert.equal(a.run("get('examDay',null)"),null);
   assert.equal(a.run("get('passed',null)"),null);
   assert.equal(a.run("srsOf('t1').T1A01.lv"),1);
@@ -74,5 +75,60 @@ test("the pass travels in the backup, and each exam has its own next step",()=>{
   assert.match(html(g),/You passed the General exam\./);
   assert.match(html(g),/\/AG/);
   const t=load({now:NOON,storage:{"hamdrill:passed":JSON.stringify({day:T-1})}});t.run("celebrate()");
-  assert.match(html(t),/call sign follows/);
+  assert.match(html(t),/What happens next/);
+  assert.match(html(t),/href="\.\.\/general\/"/);
+  assert.ok(!html(g).includes('href="../general/"'));
+  for(const exam of ["technician","general"]){
+    const P=load({exam}).run("EXAM_CONFIG.passed");
+    assert.ok(P.steps.length>=2&&P.links.length>=1,exam);
+    for(const x of P.steps)for(const sent of x.split(/(?<=[.?!])\s+/))assert.ok(sent.split(/\s+/).length<=25,`${exam}: "${sent}"`);
+  }
+});
+
+test("not this time gets a kind word, the hardest questions and a new date, and no celebration",()=>{
+  const srs={T1A01:{lv:0,due:T,last:T-1,fail:T-1,n:4,w:3},T1A02:{lv:2,due:T+3,last:T-1,fail:null,n:2,w:0}};
+  const a=at(T-2,{storage:{"hamdrill:examDay":String(T-2),"hamdrill:srs:t1":JSON.stringify(srs)}});
+  a.run("home();$('passNo').onclick()");
+  assert.equal(a.run("get('examDay',null)"),null);
+  assert.equal(a.run("get('passed',null)"),null);
+  assert.match(html(a),/hard day after the work you put in/);
+  assert.match(html(a),/data-go="hard">Drill your hardest question</);
+  assert.match(html(a),/data-go="exam">Take a practice exam</);
+  assert.match(html(a),/id="examDate"/);
+  assert.ok(!html(a).includes("Did you pass?"));
+  a.run("$('missedOk').onclick()");
+  assert.ok(!html(a).includes("hard day"));
+});
+
+test("with no date set, home offers I passed once there is progress to celebrate",()=>{
+  const fresh=at(null);fresh.run("home()");
+  assert.ok(!html(fresh).includes('id="passYes"'),"not to a brand-new learner");
+  const ids=load().run("POOL.flatMap(d=>d.Q.map(q=>[d.id,q[0]])).slice(0,60)"),st={};
+  for(const [d,id] of ids)(st[d]=st[d]||{})[id]={lv:1,due:T+1,last:T-1,fail:null,n:1,w:0};
+  const a=load({now:NOON,storage:Object.fromEntries(Object.entries(st).map(([d,r])=>["hamdrill:srs:"+d,JSON.stringify(r)]))});
+  a.run("home()");
+  assert.match(html(a),/Taken the exam already\? <button class="linkbtn" id="passYes">I passed<\/button>/);
+  a.run("$('passYes').onclick()");
+  assert.deepEqual(a.run("get('passed')"),{day:T});
+});
+
+test("the celebration carries the app's line and the learner's own numbers",()=>{
+  const srs={T1A01:{lv:3,due:T+9,last:T-1,fail:null,n:5,w:1},T1A02:{lv:1,due:T+1,last:T-2,fail:null,n:2,w:0}};
+  const a=load({now:NOON,storage:{"hamdrill:passed":JSON.stringify({day:T-1}),"hamdrill:srs:t1":JSON.stringify(srs),
+    "hamdrill:days":JSON.stringify({[T-1]:{d:2,n:2},[T-2]:{d:0,n:0,x:true},[T-3]:{d:4,n:0}})}});
+  assert.deepEqual(a.run("passTally()"),[[7,"answers given"],[2,"days studied"],[1,"question mastered"]]);
+  a.run("celebrate()");
+  assert.match(html(a),/<p class="jly">Wouldn't that be just like you\?<\/p>/);
+  assert.match(html(a),/<b>7<\/b><span>answers given<\/span>/);
+  assert.equal((html(a).match(/class="ring /g)||[]).length,3);
+  const none=load({now:NOON,storage:{"hamdrill:passed":JSON.stringify({day:T-1})}});none.run("celebrate()");
+  assert.ok(!html(none).includes('class="tally"'),"nothing studied here, no numbers");
+});
+
+test("a yes buzzes a phone that can, and is harmless on one that can't",()=>{
+  const calls=[];
+  const a=at(T-1,{navigator:{vibrate:p=>calls.push(p)}});a.run("home();$('passYes').onclick()");
+  assert.equal(calls.length,1);
+  const b=at(T-1,{navigator:{vibrate(){throw new Error("blocked")}}});b.run("home();$('passYes').onclick()");
+  assert.deepEqual(b.run("get('passed')"),{day:T-1});
 });

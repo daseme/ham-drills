@@ -277,6 +277,16 @@ const validPassed=p=>!!p&&typeof p==="object"&&Number.isInteger(p.day)&&p.day>0;
 let PASSED=(p=>validPassed(p)?{day:p.day}:null)(get("passed",null));
 function setPassed(day){PASSED=day==null?null:{day};if(PASSED)put("passed",PASSED);else drop("passed")}
 /* Passed: the day is kept, the exam date and its reminders go. */
+/* Set by Not this time: home shows a kind word until a date is set, the note is closed or the page reloads. */
+let missedNote=false;
+const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate([60,50,60,50,200])}catch(e){}};
+/* What the learner put in, for the celebration: answers given, days studied, pool questions mastered. Zeroes are left out. */
+function passTally(){
+  let answers=0;for(const d of DECKS){const r=srsOf(d.id);for(const k in r)answers+=r[k].n||0}
+  const days=Object.values(DAYS).filter(d=>d&&(d.n>0||d.x)).length;
+  const mastered=POOL.reduce((a,d)=>a+stats(d).mastered,0);
+  return [[answers,answers===1?"answer given":"answers given"],[days,days===1?"day studied":"days studied"],[mastered,mastered===1?"question mastered":"questions mastered"]].filter(x=>x[0]>0);
+}
 function markPassed(day=EXAM.day==null?dayNum():Math.min(EXAM.day,dayNum())){setPassed(day);setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs()}
 
 /* ---------- estimated score ----------
@@ -472,9 +482,11 @@ function home(){
     const day=isoToDay(v),t=dayNum();
     if(day<t){if(+v.slice(0,4)>=new Date().getFullYear())toast("Pick today or a later date.");return}
     if(day>t+730)return;
-    setExamDay(day);editingDate=false;prefs.showDate=true;savePrefs();home()};
-  if($("passYes"))$("passYes").onclick=()=>{markPassed();go("passed")};
-  if($("passNo"))$("passNo").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();toast("Your progress is all still here. Set a new date when you have one.");home()};
+    setExamDay(day);editingDate=false;missedNote=false;prefs.showDate=true;savePrefs();home()};
+  if($("passYes"))$("passYes").onclick=()=>{missedNote=false;markPassed();buzz();go("passed")};
+  if($("passNo"))$("passNo").onclick=()=>{missedNote=true;setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();home()};
+  if($("passLater"))$("passLater").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();toast("Your progress is all still here. Set a new date when you have one.");home()};
+  if($("missedOk"))$("missedOk").onclick=()=>{missedNote=false;home()};
   if($("unpass"))$("unpass").onclick=()=>{setPassed(null);home()};
   if($("clearDate"))$("clearDate").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs();home()};
   if($("haveFRN"))$("haveFRN").onclick=()=>{prefs.haveFRN=true;savePrefs();home()};
@@ -484,8 +496,15 @@ function home(){
 /* The day after the exam date and from then on, until it is answered. */
 const askPassed=()=>!PASSED&&EXAM.day!=null&&daysToExam()<0;
 function askBlock(){
-  return askPassed()?`<div class="ask" role="group" aria-labelledby="askQ"><p id="askQ">Your exam was ${dayLabel(EXAM.day)}. <b>Did you pass?</b></p>
-  <div class="actions"><button class="btn" id="passYes">Yes, I passed</button><button class="btn ghost" id="passNo">Not yet</button></div></div>`:"";
+  if(askPassed())return `<div class="ask" role="group" aria-labelledby="askQ"><p id="askQ">Your exam was ${dayLabel(EXAM.day)}. <b>Did you pass?</b></p>
+  <div class="actions"><button class="btn" id="passYes">Yes, I passed</button><button class="btn ghost" id="passNo">Not this time</button></div>
+  <p class="later"><button class="linkbtn" id="passLater">I haven't taken it yet</button></p></div>`;
+  if(missedNote&&!PASSED){const hard=hardCards().length;
+    return `<div class="ask kind"><p><b>That's a hard day after the work you put in.</b></p>
+  <p>It happens to plenty of good operators. Everything you've learned is still here, and you can sit the exam again at the next session.</p>
+  <div class="actions">${hard?`<button class="btn" data-go="hard">Drill your ${hard===1?"hardest question":`${hard} hardest questions`}</button>`:""}${COMPLETE?`<button class="btn${hard?" ghost":""}" data-go="exam">Take a practice exam</button>`:""}</div>
+  <p class="later"><button class="linkbtn" id="missedOk">Close this</button></p></div>`}
+  return "";
 }
 const estReady=()=>COMPLETE&&POOL.reduce((a,d)=>a+stats(d).seen,0)>=Math.ceil(POOL.reduce((a,d)=>a+d.Q.length,0)*EST_MIN);
 function planBlock(){
@@ -510,6 +529,8 @@ function planBlock(){
       date+=`<p>Have your FRN? You'll need it at the exam. <a href="https://www.fcc.gov/wireless/support/universal-licensing-system-uls-resources/getting-fcc-registration-number-frn/" target="_blank" rel="noopener">Get one from the FCC</a><button class="linkbtn" id="haveFRN">I have one</button></p>`;
   }else{
     date=`<p class="muted"><button class="linkbtn" id="setDate">Set your exam date</button> to time reviews to it.</p>`;
+    /* No date ever set is no reason to miss the celebration; the line waits until there is progress to celebrate. */
+    if(seen>=need)date+=`<p class="muted">Taken the exam already? <button class="linkbtn" id="passYes">I passed</button></p>`;
   }
   const last=lastExam();
   const exam=!COMPLETE?"":last?`<p class="muted">Last practice exam: <b>${last.right} of ${C.examQ}</b>, ${dayLabel(last.day)}. <a href="#exam">Take another</a></p>`
@@ -556,22 +577,29 @@ $("importFile").onchange=async e=>{
 const PARTY_HUES=["var(--amber)","var(--ok)","var(--silver)","var(--gold)","var(--bad)","var(--bronze)"];
 function partyHtml(){
   const r=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);
-  const bits=Array.from({length:72},(_,i)=>`<i class="${i%3?"":"dot"}" style="left:${r(0,100)}%;--y:${r(0,92)}%;--spin:${r(-900,900)}deg;background:${PARTY_HUES[i%6]};animation-delay:${r(0,3.5)}s;animation-duration:${r(3.2,6)}s"></i>`).join("");
-  const balloons=Array.from({length:7},(_,i)=>`<svg class="bal" viewBox="0 0 40 112" style="left:${r(i*14,i*14+4)}%;--y:${r(0,38)}%;color:${PARTY_HUES[(i*5+1)%6]};animation-delay:${r(0,4)}s,${r(-3,0)}s;animation-duration:${r(7,11)}s,${r(2.4,3.6)}s"><path class="str" d="M20 47q7 15 0 31t0 31"/><ellipse cx="20" cy="24" rx="18" ry="22"/><path d="M16.5 49 20 44l3.5 5z"/><ellipse class="shine" cx="13" cy="15" rx="4" ry="7"/></svg>`).join("");
-  return `<div class="party" aria-hidden="true">${bits}${balloons}</div>`;
+  /* The first second: a burst thrown out from the tower's tip, each piece on its own heading, then falling away. */
+  const burst=Array.from({length:44},(_,i)=>{const a=Math.random()*Math.PI*2,d=90+Math.random()*230;
+    return `<i class="b${i%3?"":" dot"}" style="--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d-70).toFixed(0)}px;--spin:${r(-720,720)}deg;background:${PARTY_HUES[i%6]};animation-delay:${r(0,.18)}s"></i>`}).join("");
+  const bits=Array.from({length:90},(_,i)=>`<i class="${i%3?"":"dot"}" style="left:${r(0,100)}%;--y:${r(0,92)}%;--spin:${r(-900,900)}deg;background:${PARTY_HUES[i%6]};animation-delay:${r(.5,5)}s;animation-duration:${r(3.2,6)}s"></i>`).join("");
+  const balloons=Array.from({length:7},(_,i)=>`<svg class="bal" viewBox="0 0 40 112" style="left:${r(i*14,i*14+4)}%;--y:${r(0,38)}%;color:${PARTY_HUES[(i*5+1)%6]};animation-delay:${r(.4,4)}s,${r(-3,0)}s;animation-duration:${r(7,11)}s,${r(2.4,3.6)}s"><path class="str" d="M20 47q7 15 0 31t0 31"/><ellipse cx="20" cy="24" rx="18" ry="22"/><path d="M16.5 49 20 44l3.5 5z"/><ellipse class="shine" cx="13" cy="15" rx="4" ry="7"/></svg>`).join("");
+  return `<div class="party" aria-hidden="true">${burst}${bits}${balloons}</div>`;
 }
 function celebrate(){
+  const P=C.passed||{},tally=passTally();
   $("app").innerHTML=`<div class="won">
   <button class="back" id="back">&larr; All sections</button>
   ${partyHtml()}
-  <svg class="beacon" viewBox="6 0 52 70" aria-hidden="true"><use href="#tower"/><use href="#towerx"/><circle class="tip" cx="32" cy="21" r="2.6"/><use class="w w1" href="#arc1"/><use class="w w2" href="#arc2"/><use class="w w3" href="#arc3"/></svg>
+  <svg class="beacon" viewBox="6 0 52 70" aria-hidden="true"><circle class="ring r1" cx="32" cy="21" r="4"/><circle class="ring r2" cx="32" cy="21" r="4"/><circle class="ring r3" cx="32" cy="21" r="4"/><use href="#tower"/><use href="#towerx"/><circle class="tip" cx="32" cy="21" r="2.6"/><use class="w w1" href="#arc1"/><use class="w w2" href="#arc2"/><use class="w w3" href="#arc3"/></svg>
   <h1>Congratulations!</h1>
   <p class="lead">You passed the ${C.shortName} exam.</p>
-  <p>${C.passed||"Welcome to the air."}</p>
+  <p class="jly">Wouldn't that be just like you?</p>
+  ${tally.length?`<ul class="tally">${tally.map(([n,l])=>`<li><b>${n.toLocaleString()}</b><span>${l}</span></li>`).join("")}</ul>`:""}
+  ${P.steps&&P.steps.length?`<div class="nextup"><h2>What happens next</h2><ol>${P.steps.map(x=>`<li>${x}</li>`).join("")}</ol>
+  ${P.links&&P.links.length?`<p class="links">${P.links.map(([t,h])=>/^https?:/.test(h)?`<a href="${h}" target="_blank" rel="noopener">${t}</a>`:`<a href="${h}">${t}</a>`).join("")}</p>`:""}</div>`:""}
   <p class="sign">73, and see you on the bands.</p>
   <div class="actions"><button class="btn" id="wonHome">Back to the drills</button><button class="btn ghost" id="again">More confetti</button></div>
   </div>`;
-  $("back").onclick=$("wonHome").onclick=goHome;$("again").onclick=celebrate;
+  $("back").onclick=$("wonHome").onclick=goHome;$("again").onclick=()=>{buzz();celebrate()};
 }
 
 /* ---------- study pages ----------

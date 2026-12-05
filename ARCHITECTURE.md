@@ -91,7 +91,9 @@ Export writes the same records to a JSON file, with the badges, the exam date, t
 
 ## Passed
 
-From the day after the exam date (`askPassed`), home shows a card asking whether the exam was passed. Yes (`markPassed`) stores `passed` with the exam's day, clears the exam date and opens `#passed`; Not yet clears the date and opens the date picker. `celebrate` draws the screen: 72 confetti pieces and 7 balloons in a fixed layer that takes no taps, each with its own place, colour and timing, and the badge tower with its three arcs pulsing in turn. The line under the heading is `EXAM_CONFIG.passed`, each exam's next step. With reduced motion nothing moves: the pieces sit in a band behind the tower.
+From the day after the exam date (`askPassed`), home shows a card asking whether the exam was passed, with three answers. Yes (`markPassed`) stores `passed` with the exam's day, clears the exam date and opens `#passed`. Not this time clears the date and sets `missedNote`, kept in memory only: home shows a kind word, the hardest-questions drill, the practice exam and the date picker until a date is set or the note is closed. I haven't taken it yet clears the date and opens the picker. With no date set, the plan block offers "I passed" once the estimate shows, so the celebration does not depend on a date.
+
+`celebrate` draws the screen. A fixed layer that takes no taps holds 44 burst pieces thrown from the tower's tip, 90 falling pieces and 7 balloons, each with its own place, colour and timing. The badge tower pulses its three arcs and sends three rings outward. Under the heading come the app's line, `passTally` (answers given from the records' `n`, days studied from the day log, pool questions mastered; zeroes left out) and `EXAM_CONFIG.passed`: `steps`, each exam's next steps, and `links` as `[label, address]`. The steps were checked against 47 CFR 1.1102, 97.5, 97.9 and 97.119 and the ARRL's fee page in December 2026. With reduced motion nothing moves: no burst, no rings, and the pieces sit in a band behind the tower.
 
 ## Estimate
 
