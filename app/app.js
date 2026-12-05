@@ -149,8 +149,8 @@ const dueTomorrow=d=>{const t=dayNum(),s=srsOf(d.id);return itemIds(d).filter(k=
    With fewer than 20 due it tops up with questions not yet met, from the first section that has any, in the order
    of their basics. So reviews come before new material, and a backlog shrinks before it can grow. With every
    question met and fewer than 20 due, the rest are cards not due yet, the weakest first and those already answered
-   today last, so there is always a set to take. */
-const QUICK=20;
+   today last, so there is always a set to take. A short set (SHORT) is the same pick cut at 10, the day's floor. */
+const QUICK=20,SHORT=10;
 /* A section's unseen questions in teaching order: topic by topic as the basics run, then any with no basics. */
 function freshIn(d,qs=d.Q){const ord=Object.keys(d.P||{}),at=q=>{const i=d.CON?ord.indexOf(d.CON[q[0]]):-1;return i<0?ord.length:i};
   return qs.filter(q=>!isSeen(d.id,q[0])).map((q,i)=>[at(q),i,q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
@@ -422,7 +422,8 @@ function route(){
   const h=location.hash.slice(1);demoBar(false);afterQ=null;
   const m=h.match(/^([a-z0-9]+)\/(study|p)(?:\/([a-z0-9_-]+))?$/);
   if(h==="due")drill({mixed:true});
-  else if(h==="quick")drill({quick:true});
+  else if(h==="quick")drill({quick:QUICK});
+  else if(h==="quick"+SHORT)drill({quick:SHORT});
   else if(h==="hard")drill({cards:hardCards(),title:"Hardest for you",sub:"Questions you've missed more than once and haven't mastered, hardest first, due or not. Each shows how often it's been missed."});
   else if(h==="exam"&&COMPLETE)examScreen();
   else if(h==="exam/result"&&lastExam())examResult();
@@ -483,7 +484,7 @@ function home(){
   ${poolSeen?`<div class="today">${!poolDue&&poolTom?`<b>${poolTom}</b><span>will be back tomorrow</span>`:big?`<b>${QUICK}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>
   <p class="reach">${!poolDue&&poolTom?"That's all for today. ":""}${big&&met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Each answer shows why.</p>`}
-  ${qs.size?`<div class="actions"><button class="btn" data-go="quick">Quick ${qs.size}</button></div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
+  ${qs.size?`<div class="actions"><button class="btn" data-go="quick">Quick ${qs.size}</button>${qs.size>SHORT?`<button class="btn ghost" data-go="quick${SHORT}">Quick ${SHORT}</button>`:""}</div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
   ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
   ${weekBlock()}
   ${planBlock()}
@@ -677,7 +678,7 @@ function about(){
   <p class="over">${C.over}</p><h1>How these drills work</h1>
   <p>Drills for the ${C.poolYears} ${C.shortName} question pool, worded as on the exam, with spaced review. ${C.aboutFacts}</p>
   <h2>How review works</h2>
-  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20: the reviews that matter most today, missed ones first, then new questions. The set counts up to 20 and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 is always the button on home, as many times a day as you like; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
+  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20, or a shorter one of 10: the reviews that matter most today, missed ones first, then new questions. The set counts up to its size and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 is always the button on home, with Quick 10 beside it, as many times a day as you like; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
@@ -721,8 +722,8 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
   /* The quick set is a list drill of its own cards: reviews shuffled, then the new ones in teaching order. It shows
      one counter, "11/20", and nothing else: no score, no review line, and a miss does not come back in the set (it
      is recorded, so the schedule brings it back). */
-  const set=quick?quickSet():null;
-  if(set){cards=shuffle(set.reviews.concat(set.extra)).concat(set.fresh);listTitle=`Quick ${set.size||QUICK}`}
+  const set=quick?quickSet(quick):null;
+  if(set){cards=shuffle(set.reviews.concat(set.extra)).concat(set.fresh);listTitle=`Quick ${set.size||quick}`}
   const list=!!cards,decks=mixed?POOL:list?[]:[deck],section=!!deck&&!primer;
   const all=list?cards:decks.flatMap(d=>d.Q.map(q=>({d,q})));
   const grpOf=(d,id)=>d.id==="math"?(C.mathGroups.includes(id.slice(0,3))?id.slice(0,3):"X"):id.slice(0,3);
@@ -806,7 +807,7 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
       const more=quickSet();
       c.innerHTML=`<div class="end"><h2>Done</h2><p>That's the set.</p></div>
       <div class="actions"><button class="btn" id="home">Done for today</button>${more.size?`<button class="btn ghost" id="again">Another set</button>`:""}</div>`;
-      $("home").onclick=goHome;if($("again"))$("again").onclick=()=>drill({quick:true});say(c.querySelector(".end").textContent);
+      $("home").onclick=goHome;if($("again"))$("again").onclick=()=>drill({quick});say(c.querySelector(".end").textContent);
       return;
     }
     if(i>=items.length){

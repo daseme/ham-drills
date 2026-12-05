@@ -2,6 +2,9 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 78 (December 5)
+- Quick 10. Home now has a second, shorter set beside Quick 20: the first 10 of the same pick, enough to meet the day. "Another set" after it is another 10.
+
 ## 77 (December 5)
 - A question missed in a Quick 20 now waits for tomorrow. Home no longer says those misses are due today after the set.
 

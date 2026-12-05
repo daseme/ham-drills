@@ -50,7 +50,7 @@ test("with fewer than 20 due it tops up with new questions, in teaching order, f
   const D=app(done),s2=D.run("(s=>({r:s.reviews.length,f:s.fresh.length,e:s.extra.map(x=>x.q[0]),size:s.size}))(quickSet())");
   assert.equal(s2.size,20);assert.equal(s2.r,4);assert.equal(s2.f,0);assert.equal(s2.e.length,16);
   assert.ok(s2.e.includes(IDS.t1[4])&&!s2.e.includes(a)&&!s2.e.includes(b)&&!s2.e.includes(c),"level 1 cards go before level 2 and 3, and before one answered today");
-  D.run("drill({quick:true})");assert.equal(pos(D),"1/20");
+  D.run("drill({quick:20})");assert.equal(pos(D),"1/20");
   finish(D);assert.match(card(D),/id="again">Another set</);
 });
 
@@ -103,7 +103,7 @@ test("the set shows one counter and nothing else, and ends plainly before it off
 });
 
 test("a set of new questions shows each topic's basics first, and a miss does not come back",()=>{
-  const A=load();A.run("drill({quick:true})");
+  const A=load();A.run("drill({quick:20})");
   assert.match(card(A),/<p class="topic">Basics<\/p>/);
   assert.ok(!card(A).includes("Covers the next"));
   A.run(`$("go").onclick();0`);
@@ -133,4 +133,21 @@ test("with an exam date, home says so once when 20 a day cannot reach every new 
   assert.ok(!html(B).includes("won't reach them all"));
   const C=app({t1:deck("t1",{due:T+1})});C.run("home()");
   assert.ok(!html(C).includes("won't reach them all"),"no date, no pace line");
+});
+
+test("Quick 10 sits beside Quick 20: the same pick cut at 10, and another set is another 10",()=>{
+  const A=app({t1:deck("t1"),t2:deck("t2",{},10)});A.run("home()");
+  assert.match(html(A),/data-go="quick">Quick 20<\/button><button class="btn ghost" data-go="quick10">Quick 10<\/button>/);
+  const top=ids(A).slice(0,10);
+  A.run("location.hash='#quick10';route()");
+  assert.match(html(A),/<h1>Quick 10<\/h1>/);assert.equal(pos(A),"1/10");
+  assert.deepEqual(A.run("(s=>s.reviews.map(x=>x.q[0]))(quickSet(SHORT))"),top);
+  const end=finish(A);
+  assert.equal(pos(A),"10/10");assert.match(end,/id="again">Another set</);
+  A.run(`$("again").onclick();0`);
+  assert.equal(pos(A),"1/10");
+  const N=load();N.run("home()");
+  assert.match(html(N),/data-go="quick10">Quick 10<\/button>/,"day one too");
+  const B=app({...Object.fromEntries(Object.keys(IDS).map(d=>[d,{}])),t1:deck("t1",{},5)});B.run("home()");
+  assert.match(html(B),/data-go="quick10"/);
 });
