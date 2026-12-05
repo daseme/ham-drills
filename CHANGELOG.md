@@ -2,6 +2,11 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 76 (December 5)
+- Quick 20 is now just the 20. The screen shows one counter, "11/20", with no subtitle, review line or first-try score. A missed question no longer comes back inside the set; the miss is recorded and the schedule brings it back. The end screen says "Done" and offers "Done for today" or "Another set".
+- Quick 20 is always the button on home: on the first day, with nothing due, and after a set is done. When nothing is due and nothing is new, the set takes the weakest questions not due yet. The "Start with" and "Keep going with" buttons are gone; sections open from their rows.
+- Home, with more than 20 due, no longer repeats the full count in the small line; it stays in the "review all" link.
+
 ## 75 (December 4)
 - Quick 20. With more than 20 questions due, home no longer leads with the whole pile: the headline is "20 questions for today", the button is "Quick 20", and the full count sits in the small line with a link to review everything. The set takes the reviews that lose most by waiting: missed cards first, then the newest, then the longest overdue. With fewer than 20 due it tops up with new questions, each topic's basics first.
 - The set's end screen closes the day first ("Today's in."), says the rest will keep, and then offers "Done for today" or "Another 20".

@@ -25,10 +25,10 @@ test("no estimate until every section is in",()=>{
   assert.doesNotMatch(html,/Likely/);
 });
 
-test("first visit names the first live section",()=>{
+test("first visit offers the quick set",()=>{
   const html=homeHtml(general());
-  assert.match(html,/3 questions in one section\. Start with G1/);
-  assert.match(html,/Start with G1: Rules/);
+  assert.match(html,/3 questions in one section\. Each answer shows why\./);
+  assert.match(html,/data-go="quick">Quick 3<\/button>/);
 });
 
 test("#symbols on General goes home without error",()=>{

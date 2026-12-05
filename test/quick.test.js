@@ -13,6 +13,8 @@ const deck=(id,o,n=IDS[id].length)=>Object.fromEntries(IDS[id].slice(0,n).map(k=
 const app=(decks,extra={})=>load({storage:{...Object.fromEntries(Object.entries(decks).map(([d,r])=>["hamdrill:srs:"+d,JSON.stringify(r)])),...extra}});
 const html=a=>a.run("$('app').innerHTML"),card=a=>a.run(`$("card").innerHTML`),line=a=>a.run(`$("srsline").textContent`);
 const ids=a=>a.run("(s=>s.reviews.concat(s.fresh).map(x=>x.q[0]))(quickSet())");
+const pos=a=>a.run(`$("pos").textContent`);
+const answer=(a,ok)=>a.run(`(()=>{const id=$("card").innerHTML.match(/class="qid">([^<]+)</)[1];const q=POOL.flatMap(d=>d.Q).find(q=>q[0]===id);[...$("ans").children].find(b=>(+b.dataset.oi===q[3])===${ok}).onclick()})();0`);
 const finish=a=>{for(let k=0;k<200&&!card(a).includes('class="end"');k++){
   if(card(a).includes('id="go"')){a.run(`$("go").onclick();0`);continue}
   a.run(`(()=>{const id=$("card").innerHTML.match(/class="qid">([^<]+)</)[1];const q=POOL.flatMap(d=>d.Q).find(q=>q[0]===id);[...$("ans").children].find(b=>+b.dataset.oi===q[3]).onclick();$("next").onclick()})();0`)}
@@ -29,7 +31,7 @@ test("the set is 20: missed cards first, then the lowest level, then the longest
   assert.equal(A.run("quickSet(5).size"),5);
 });
 
-test("with fewer than 20 due it tops up with new questions, in teaching order, from the first section that has any",()=>{
+test("with fewer than 20 due it tops up with new questions, in teaching order, from the first section that has any; then with cards not due, weakest first",()=>{
   const A=app({t1:deck("t1",{},6)});
   const s=A.run("(s=>({r:s.reviews.length,f:s.fresh.map(x=>x.q[0])}))(quickSet())");
   assert.equal(s.r,6);assert.equal(s.f.length,14);
@@ -41,20 +43,28 @@ test("with fewer than 20 due it tops up with new questions, in teaching order, f
   assert.ok(B.run("quickSet().fresh.every(x=>x.d.id==='t2')"));
   assert.equal(load().run("quickSet().fresh.length"),20,"day one: 20 new questions");
   const done=Object.fromEntries(Object.keys(IDS).map(d=>[d,deck(d,{due:T+1})]));
-  assert.equal(app(done).run("quickSet().size"),0);
+  /* Everything met and resting: still a set, the lowest level first, cards answered today last. */
+  const [a,b,c]=IDS.t3.slice(0,3);
+  done.t3[a]=rec({lv:3,due:T+9});done.t3[b]=rec({lv:0,due:T+1,last:T});done.t3[c]=rec({lv:2,due:T+5});
+  for(const k of IDS.t1.slice(0,4))done.t1[k].due=T;
+  const D=app(done),s2=D.run("(s=>({r:s.reviews.length,f:s.fresh.length,e:s.extra.map(x=>x.q[0]),size:s.size}))(quickSet())");
+  assert.equal(s2.size,20);assert.equal(s2.r,4);assert.equal(s2.f,0);assert.equal(s2.e.length,16);
+  assert.ok(s2.e.includes(IDS.t1[4])&&!s2.e.includes(a)&&!s2.e.includes(b)&&!s2.e.includes(c),"level 1 cards go before level 2 and 3, and before one answered today");
+  D.run("drill({quick:true})");assert.equal(pos(D),"1/20");
+  finish(D);assert.match(card(D),/id="again">Another set</);
 });
 
 test("home leads with the set, not the pile, once more is due than one sitting holds",()=>{
   const A=app({t1:deck("t1"),t2:deck("t2",{},10)}),due=IDS.t1.length+10;
   A.run("home()");const h=html(A);
   assert.match(h,/<div class="today"><b>20<\/b><span>questions for today<\/span><\/div>/);
-  assert.match(h,new RegExp(`<p class="reach">${due} are due in all; the rest will wait\\. ${due} of ${ALL} seen\\.`));
+  assert.match(h,new RegExp(`<p class="reach">${due} of ${ALL} seen\\.`));
   assert.match(h,/data-go="quick">Quick 20<\/button>/);
   assert.match(h,new RegExp(`Or <a href="#due">review all ${due}</a>\\.`));
   assert.ok(!h.includes(`<b>${due}</b>`),"the pile is not the headline");
 });
 
-test("with 20 or fewer due, home keeps its count; the button is the set when new questions fill it",()=>{
+test("with 20 or fewer due, home keeps its count; the button is always the set",()=>{
   const A=app({t1:deck("t1",{},5)});A.run("home()");
   assert.match(html(A),/<div class="today"><b>5<\/b><span>questions due today<\/span><\/div>/);
   assert.match(html(A),/data-go="quick">Quick 20<\/button>/);
@@ -62,36 +72,47 @@ test("with 20 or fewer due, home keeps its count; the button is the set when new
   const seen=Object.fromEntries(Object.keys(IDS).map(d=>[d,deck(d,{due:T+1})]));
   for(const k of IDS.t1.slice(0,5))seen.t1[k].due=T;
   const B=app(seen);B.run("home()");
-  assert.match(html(B),/data-go="quick">Review all 5 due questions<\/button>/,"nothing new to add: it says what it is");
+  assert.match(html(B),/data-go="quick">Quick 20<\/button>/);
+  const R=app(Object.fromEntries(Object.keys(IDS).map(d=>[d,deck(d,{due:T+1})])));R.run("home()");
+  assert.match(html(R),/data-go="quick">Quick 20<\/button>/,"nothing due, nothing new: still the set");
+  const N=load();N.run("home()");
+  assert.match(html(N),/data-go="quick">Quick 20<\/button>/,"day one: the set");
 });
 
-test("the set runs as a drill and ends the day before it offers more",()=>{
+test("the set shows one counter and nothing else, and ends plainly before it offers more",()=>{
   const A=app({t1:deck("t1"),t2:deck("t2",{},10)}),due=IDS.t1.length+10;
   A.run("location.hash='#quick';route()");
-  assert.match(html(A),/<h1>Quick 20<\/h1><p class="sub">The reviews that matter most today, missed ones first\.<\/p>/);
-  assert.equal(line(A),"20 in this set, 20 still to get right.");
+  assert.match(html(A),/<h1>Quick 20<\/h1>/);
+  assert.ok(!html(A).includes('class="sub"'),"no subtitle");
+  assert.match(html(A),/id="srsline" hidden/);
+  assert.equal(line(A),"");assert.equal(pos(A),"1/20");
+  answer(A,true);
+  assert.equal(pos(A),"1/20");assert.equal(A.run(`$("score").textContent`),"","no score");
+  A.run(`$("next").onclick();0`);
+  assert.equal(pos(A),"2/20");
   const end=finish(A);
-  assert.equal(line(A),"20 in this set, all answered right.");
-  assert.match(end,/<p class="win">Today's in\./);
-  assert.match(end,new RegExp(`<p>${due-20} more are due, and they will keep\\. A card that waits a day loses little\\.</p>`));
-  assert.match(end,/<button class="btn" id="home">Done for today<\/button><button class="btn ghost" id="again">Another 20<\/button>/);
-  assert.ok(end.indexOf("Today's in")<end.indexOf("more are due"),"the day closes first");
+  assert.equal(pos(A),"20/20");
+  assert.ok(!/\d/.test(end.replace(/<[^>]+>/g,"")),"no numbers on the end screen");
+  assert.match(end,/<h2>Done<\/h2>/);
+  assert.match(end,/<button class="btn" id="home">Done for today<\/button><button class="btn ghost" id="again">Another set<\/button>/);
   A.run(`$("again").onclick();0`);
-  assert.equal(line(A),"20 in this set, 20 still to get right.");
+  assert.equal(pos(A),"1/20");
   A.run("home()");
   assert.match(html(A),/<div class="today"><b>20<\/b><span>more, if you want them<\/span><\/div>/);
-  assert.match(html(A),new RegExp(`Today's in\\. ${due-20} are due in all; the rest will wait\\.`));
+  assert.match(html(A),new RegExp(`<p class="reach">Today's in\\. ${due} of ${ALL} seen\\.`));
 });
 
-test("a set of new questions shows each topic's basics first, and a miss comes back",()=>{
+test("a set of new questions shows each topic's basics first, and a miss does not come back",()=>{
   const A=load();A.run("drill({quick:true})");
-  assert.match(html(A),/<p class="sub">New questions, each topic's basics first\.<\/p>/);
   assert.match(card(A),/<p class="topic">Basics<\/p>/);
+  assert.ok(!card(A).includes("Covers the next"));
   A.run(`$("go").onclick();0`);
   const first=card(A).match(/class="qid">([^<]+)</)[1];
   A.run(`(()=>{const q=DECK.t1.Q.find(q=>q[0]===${JSON.stringify(first)});[...$("ans").children].find(b=>+b.dataset.oi!==q[3]).onclick();$("next").onclick()})();0`);
-  assert.equal(A.run(`$("pos").textContent`),"Question 2 of 21, including 1 repeat");
-  assert.equal(line(A),"20 in this set, 20 still to get right.");
+  assert.equal(pos(A),"2/20");
+  assert.equal(A.run(`DECK.t1.Q.filter(q=>lastMissed("t1",q[0])).length`),1,"the miss is recorded");
+  finish(A);
+  assert.equal(pos(A),"20/20","20 questions, no repeats");
 });
 
 test("the icon badge never carries more than a set",()=>{
