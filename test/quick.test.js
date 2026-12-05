@@ -152,3 +152,37 @@ test("Quick 10 sits beside Quick 20: the same pick cut at 10, and another set is
   const B=app({...Object.fromEntries(Object.keys(IDS).map(d=>[d,{}])),t1:deck("t1",{},5)});B.run("home()");
   assert.match(html(B),/data-go="quick10"/);
 });
+
+test("the set taken last leads home: its button first, and the headline, the badge and the pace line at its size",()=>{
+  const A=app({t1:deck("t1",{},15)});A.run("home()");
+  assert.match(html(A),/<b>15<\/b><span>questions due today<\/span>/);
+  assert.match(html(A),/data-go="quick">Quick 20<\/button><button class="btn ghost" data-go="quick10">Quick 10<\/button>/);
+  A.run("location.hash='#quick10';route();home()");
+  assert.match(html(A),/<div class="today"><b>10<\/b><span>questions for today<\/span><\/div>/);
+  assert.match(html(A),/<button class="btn" data-go="quick10">Quick 10<\/button><button class="btn ghost" data-go="quick">Quick 20<\/button>/);
+  assert.match(html(A),/Or <a href="#due">review all 15<\/a>\./);
+  assert.equal(A.run("badgeCount()"),10);
+  assert.equal(A.run(`localStorage.getItem("hamdrill:set")`),"10","it is kept");
+  A.run("location.hash='#quick';route();home()");
+  assert.match(html(A),/<button class="btn" data-go="quick">Quick 20<\/button>/,"and a Quick 20 takes the lead back");
+  const few=IDS.t1.length;
+  const P=app({t1:deck("t1",{due:T+1})},{"hamdrill:set":"10","hamdrill:examDay":String(T+5),"hamdrill:prefs":JSON.stringify({showDate:true})});P.run("home()");
+  assert.match(html(P),new RegExp(`${ALL-few} questions are still new, and 10 a day won't reach them all in time\\.`));
+});
+
+test("section rows carry quiet due counts once more is due than the learner's set holds",()=>{
+  const A=app({t1:deck("t1"),t2:deck("t2",{},10)});A.run("home()");
+  assert.match(html(A),new RegExp(`<span class="due quiet">${IDS.t1.length}<small>due</small></span>`));
+  assert.match(html(A),/<span class="due zero">/);
+  const B=app({t1:deck("t1",{},5)});B.run("home()");
+  assert.match(html(B),/<span class="due">5<small>due<\/small><\/span>/);
+  assert.ok(!html(B).includes("due quiet"));
+});
+
+test("home says Today's in whenever the day is met, whatever is still due",()=>{
+  const A=app({t1:deck("t1",{},12)});A.run("home()");
+  assert.ok(!html(A).includes("Today's in"));
+  A.run("drill({quick:10})");finish(A);A.run("home()");
+  assert.equal(A.run("todayMet()"),true);
+  assert.match(html(A),/<div class="today"><b>2<\/b><span>questions due today<\/span><\/div>\s*<p class="reach">Today's in\. /);
+});

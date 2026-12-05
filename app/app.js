@@ -151,6 +151,10 @@ const dueTomorrow=d=>{const t=dayNum(),s=srsOf(d.id);return itemIds(d).filter(k=
    question met and fewer than 20 due, the rest are cards not due yet, the weakest first and those already answered
    today last, so there is always a set to take. A short set (SHORT) is the same pick cut at 10, the day's floor. */
 const QUICK=20,SHORT=10;
+/* The set the learner took last, 20 or 10, is the one home is built around: its button leads, and the headline,
+   the icon badge and the exam pace line use its size. So a 10-a-day learner sees a 10-a-day app, without a setting. */
+let MYSET=get("set",QUICK);
+const lead=()=>MYSET===SHORT?SHORT:QUICK;
 /* A section's unseen questions in teaching order: topic by topic as the basics run, then any with no basics. */
 function freshIn(d,qs=d.Q){const ord=Object.keys(d.P||{}),at=q=>{const i=d.CON?ord.indexOf(d.CON[q[0]]):-1;return i<0?ord.length:i};
   return qs.filter(q=>!isSeen(d.id,q[0])).map((q,i)=>[at(q),i,q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
@@ -235,10 +239,10 @@ const todayLine=was=>!was&&todayMet()?`<p class="win">Today's in. ${weekState().
 function weekBlock(){const w=weekState();if(!w.shown)return "";
   return `<div class="week"><ul class="days" aria-label="This week">${w.dots.map(d=>`<li class="d${d.cls?" "+d.cls:""}" aria-label="${d.label}"><i></i>${d.wd}</li>`).join("")}</ul><p class="wl">${w.line}${w.small?`<small>${w.small}</small>`:""}</p></div>`}
 /* ---------- app icon badge ----------
-   On an installed app the icon carries the pool questions due today, never more than a quick set; once those are
+   On an installed app the icon carries the pool questions due today, never more than the learner's set (lead); once those are
    done it carries tomorrow's, so the icon still says something in the morning. With nothing coming, no badge.
    iOS shows it only once notification permission is granted (asked from a tap on home); Android needs nothing. */
-const badgeCount=()=>Math.min(QUICK,POOL.reduce((a,d)=>a+reviewsDue(d),0)||POOL.reduce((a,d)=>a+dueTomorrow(d),0));
+const badgeCount=()=>Math.min(lead(),POOL.reduce((a,d)=>a+reviewsDue(d),0)||POOL.reduce((a,d)=>a+dueTomorrow(d),0));
 function updateBadge(){
   if(DEMO||!navigator.setAppBadge)return;
   const n=badgeCount();
@@ -456,7 +460,7 @@ function home(){
   if(POOL.some(d=>stats(d).seen))touchDay();
   const reviews=DECKS.map(d=>[d,reviewsDue(d),stats(d)]);
   const poolDue=POOL.reduce((a,d)=>a+reviewsDue(d),0);
-  /* Once today's reviews are done the tile carries tomorrow's count, the number the icon badge shows then. */
+  /* Once today's reviews are done home gives tomorrow's count, the number the icon badge shows then. */
   const poolTom=POOL.reduce((a,d)=>a+dueTomorrow(d),0);
   const poolSeen=POOL.reduce((a,d)=>a+stats(d).seen,0),poolTotal=POOL.reduce((a,d)=>a+stats(d).total,0);
   const untouched=POOL.filter(d=>stats(d).seen===0);
@@ -465,7 +469,10 @@ function home(){
   /* Home's one button is always the quick set. With more due than one sitting holds, the headline is the set, not the pile. */
   /* With nothing due, tomorrow's count is a small line under the buttons, not a headline: it is a fact for whoever
      wants it, and no one's task for today. */
-  const qs=quickSet(),big=poolDue>QUICK,met=todayMet(),rested=!poolDue&&poolTom;
+  const L=lead(),qs=quickSet(),big=poolDue>L,met=todayMet(),rested=!poolDue&&poolTom;
+  /* Both sets when there is more than a short one, the learner's own first. */
+  const sets=qs.size>SHORT?(L===SHORT?[SHORT,qs.size]:[qs.size,SHORT]):[qs.size];
+  const setBtn=(n,i)=>`<button class="btn${i?" ghost":""}" data-go="quick${n===SHORT&&qs.size>SHORT?SHORT:""}">Quick ${n}</button>`;
   updateBadge();
   let hinted=false;
   const row=([d,due,s])=>{
@@ -476,21 +483,21 @@ function home(){
     const earned=tierEarned(d);
     return `<li><button class="row${s.seen?"":" untouched"}${earned?" badged":""}" data-go="${d.id}">
       <span class="code${d.code.length>2?" long":""}">${deckBadge(d,32)}${d.code}${earned?`<span class="sr">, ${TIER[earned]} badge</span>`:""}</span><span class="nm">${esc(d.name)}</span>
-      <span class="due${due?"":" zero"}">${due||""}<small>${due?"due":""}</small></span>
+      <span class="due${due?big?" quiet":"":" zero"}">${due||""}<small>${due?"due":""}</small></span>
       <span class="meta">${meta}</span>
       <span class="meter" aria-hidden="true"><i class="m" style="width:${m}%"></i><i class="s" style="width:${sn}%"></i></span></button>${!s.seen&&!hinted&&(d.P||d.S||d.flash)&&(hinted=true)?`<span class="study-link">New to ${d.code}? <a href="#${d.id}/study">Read its basics first</a>.</span>`:""}</li>`};
   app.innerHTML=`
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
   ${askBlock()}
-  ${poolSeen?`${rested?"":`<div class="today">${big?`<b>${QUICK}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
-  <p class="reach">${rested?"That's all for today. ":""}${big&&met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
+  ${poolSeen?`${rested?"":`<div class="today">${big?`<b>${L}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
+  <p class="reach">${rested?"That's all for today. ":met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Each answer shows why.</p>`}
-  ${qs.size?`<div class="actions"><button class="btn" data-go="quick">Quick ${qs.size}</button>${qs.size>SHORT?`<button class="btn ghost" data-go="quick${SHORT}">Quick ${SHORT}</button>`:""}</div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
+  ${qs.size?`<div class="actions">${sets.map(setBtn).join("")}</div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
   ${rested?`<p class="reach tom">${poolTom} will be back tomorrow.</p>`:""}
-  ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
   ${weekBlock()}
   ${planBlock()}
+  ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
   <ul class="decks">${reviews.filter(([d])=>d.exam).map(row).join("")}</ul>
   <ul class="decks section-gap">${reviews.filter(([d])=>!d.exam).map(row).join("")}</ul>
   <div class="sashbox"><ul class="sash${DECKS.length>12?" seven":""}" aria-label="Section badges">${DECKS.map(d=>{const e=tierEarned(d);return `<li aria-label="${d.code}: ${e?TIER[e]+" badge":"no badge yet"}">${deckBadge(d,44,true)}<b aria-hidden="true">${d.code}</b></li>`}).join("")}</ul>
@@ -554,7 +561,7 @@ function planBlock(){
       :"";
     /* Twenty a day is the default pace; say so, once, when it cannot reach every question before the date. */
     const unmet=POOL.reduce((a,d)=>a+d.Q.length,0)-seen;
-    if(D>0&&unmet>QUICK*D)date+=`<p class="muted">${unmet} questions are still new, and ${QUICK} a day won't reach them all in time. Take a second set on some days.</p>`;
+    if(D>0&&unmet>lead()*D)date+=`<p class="muted">${unmet} questions are still new, and ${lead()} a day won't reach them all in time. Take a second set on some days.</p>`;
     /* The FRN reminder stays until the person says they have one. */
     if(D!=null&&D>0&&prefs.showDate!==false&&!prefs.haveFRN)
       date+=`<p>Have your FRN? You'll need it at the exam. <a href="https://www.fcc.gov/wireless/support/universal-licensing-system-uls-resources/getting-fcc-registration-number-frn/" target="_blank" rel="noopener">Get one from the FCC</a><button class="linkbtn" id="haveFRN">I have one</button></p>`;
@@ -681,7 +688,7 @@ function about(){
   <p class="over">${C.over}</p><h1>How these drills work</h1>
   <p>Drills for the ${C.poolYears} ${C.shortName} question pool, worded as on the exam, with spaced review. ${C.aboutFacts}</p>
   <h2>How review works</h2>
-  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20, or a shorter one of 10: the reviews that matter most today, missed ones first, then new questions. The set counts up to its size and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 is always the button on home, with Quick 10 beside it, as many times a day as you like; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
+  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20, or a shorter one of 10: the reviews that matter most today, missed ones first, then new questions. The set counts up to its size and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 and Quick 10 are always on home, as many times a day as you like, and the one you took last leads; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
@@ -726,6 +733,8 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
      one counter, "11/20", and nothing else: no score, no review line, and a miss does not come back in the set (it
      is recorded, so the schedule brings it back). */
   const set=quick?quickSet(quick):null;
+  /* Taking a set makes it the learner's own, unless it was the only one on offer. */
+  if(set&&(quick===SHORT||set.size>SHORT)&&MYSET!==quick){MYSET=quick;put("set",quick)}
   if(set){cards=shuffle(set.reviews.concat(set.extra)).concat(set.fresh);listTitle=`Quick ${set.size||quick}`}
   const list=!!cards,decks=mixed?POOL:list?[]:[deck],section=!!deck&&!primer;
   const all=list?cards:decks.flatMap(d=>d.Q.map(q=>({d,q})));

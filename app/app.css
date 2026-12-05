@@ -93,6 +93,7 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font
 .row .due{grid-row:span 2;grid-column:3;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:26px;line-height:1;text-align:right;min-width:44px}
 .row .due small{display:block;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-weight:400;font-size:12px;color:var(--muted)}
 .row .due.zero{color:var(--line)}
+.row .due.quiet{font-size:17px;font-weight:400;color:var(--muted)}
 .meter{grid-column:2/4;height:4px;border-radius:2px;background:var(--line);overflow:hidden;display:flex;margin-top:6px}
 .meter i{display:block;height:100%}
 .meter .m{background:var(--ok)}.meter .s{background:var(--amber)}
@@ -118,6 +119,7 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font
 /* the week: seven dots, Monday to Sunday; filled when studied, dashed for a day off, a heavy ring for today */
 .week{margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
 .week+.plan{margin-top:14px}
+.week+.hard{margin-top:12px}
 .days{list-style:none;display:flex;justify-content:space-between;gap:4px;margin:0 0 6px;padding:0}
 .d{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:13px;letter-spacing:.04em;color:var(--muted)}
 .d i{display:block;width:30px;height:30px;border-radius:50%;border:2px solid var(--none);position:relative}

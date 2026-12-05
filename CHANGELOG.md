@@ -2,6 +2,12 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 80 (December 5)
+- Home follows the set you take. Whichever of Quick 20 and Quick 10 you took last is the main button, and the headline, the app icon's count and the exam pace line use its size.
+- With more due than one set holds, the due counts on the section rows are small and grey.
+- Home says "Today's in." whenever the day's count is met, not only with more than 20 due.
+- The "missed more than once" line moved from under the buttons to below the week strip and the plan.
+
 ## 79 (December 5)
 - Home, with nothing due today, no longer leads with a big count of what comes back tomorrow. That count is now a small line under the Quick 20 and Quick 10 buttons.
 

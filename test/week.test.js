@@ -162,7 +162,7 @@ test("weeks in a row: a missed week drops it, this week counts once made",()=>{
   assert.equal(state(THU,row(2)).small,"The cards waited. A missed stretch doesn't undo the spacing.","nothing since last week: the welcome line wins");
 });
 
-test("home shows the strip after the first answers, after the hard line and before the plan panel, and hides it before",()=>{
+test("home shows the strip after the first answers, before the plan panel and the hard line, and hides it before",()=>{
   assert.doesNotMatch(home(THU,{}),/class="week"/);
   assert.doesNotMatch(home(THU,{[T]:{d:0,n:0}}),/class="week"/);
   const h=home(THU,log(T,[MO,MO+1,T],[MO+2]));
@@ -173,7 +173,8 @@ test("home shows the strip after the first answers, after the hard line and befo
   const a=at(THU,{storage:{"hamdrill:days":JSON.stringify(log(T,[T]))}});
   a.run(`SRS.t1={T1A01:{lv:0,due:dayNum(),last:dayNum()-1,fail:dayNum()-1,n:3,w:2}};saveSrs("t1");home()`);
   const hh=a.run(`$("app").innerHTML`);
-  assert.ok(hh.indexOf('class="reach hard"')<hh.indexOf('class="week"'),"after the hard line");
+  assert.ok(hh.indexOf('class="week"')<hh.indexOf('class="reach hard"'),"the hard line comes after the strip");
+  assert.ok(hh.indexOf('class="reach hard"')<hh.indexOf('class="decks"'),"and before the sections");
 });
 
 const card=a=>a.run(`$("card").innerHTML`);
