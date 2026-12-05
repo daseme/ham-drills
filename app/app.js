@@ -141,6 +141,22 @@ function stats(d){const ids=itemIds(d),t=dayNum();
 /* An unseen card counts as due, so untouched decks would swamp the home count. Home counts reviews only. */
 const reviewsDue=d=>itemIds(d).filter(k=>isSeen(d.id,k)&&isDue(d.id,k)).length;
 const dueTomorrow=d=>{const t=dayNum(),s=srsOf(d.id);return itemIds(d).filter(k=>s[k]&&s[k].due===t+1).length};
+/* ---------- the quick set ----------
+   A sitting is 20 questions, so a growing pile of reviews never reads as the day's task. The set takes the reviews
+   that lose most by waiting: a card whose last answer was a miss, then the lowest level, then the longest overdue.
+   With fewer than 20 due it tops up with questions not yet met, from the first section that has any, in the order
+   of their basics. So reviews come before new material, and a backlog shrinks before it can grow. */
+const QUICK=20;
+/* A section's unseen questions in teaching order: topic by topic as the basics run, then any with no basics. */
+function freshIn(d,qs=d.Q){const ord=Object.keys(d.P||{}),at=q=>{const i=d.CON?ord.indexOf(d.CON[q[0]]):-1;return i<0?ord.length:i};
+  return qs.filter(q=>!isSeen(d.id,q[0])).map((q,i)=>[at(q),i,q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])}
+function quickSet(n=QUICK){const t=dayNum(),rev=[];
+  for(const d of POOL){const r=srsOf(d.id);for(const q of d.Q){const x=r[q[0]];if(x&&x.due<=t)rev.push({d,q,r:x,m:lastMissed(d.id,q[0])?0:1,i:rev.length})}}
+  rev.sort((a,b)=>a.m-b.m||a.r.lv-b.r.lv||a.r.due-b.r.due||a.i-b.i);
+  const reviews=rev.slice(0,n).map(({d,q})=>({d,q})),fresh=[];
+  for(const d of POOL){if(reviews.length+fresh.length>=n)break;for(const q of freshIn(d)){if(reviews.length+fresh.length>=n)break;fresh.push({d,q})}}
+  return {reviews,fresh,size:reviews.length+fresh.length}}
+
 /* ---------- the week ----------
    A goal of 7 days with 2 days off in reserve, so 5 studied days make the week. Weeks run Monday to Sunday: day 0
    (1970-01-01) was a Thursday, so (day+3)%7 is the weekday with Monday 0. A day is met when a practice exam was
@@ -211,10 +227,10 @@ const todayLine=was=>!was&&todayMet()?`<p class="win">Today's in. ${weekState().
 function weekBlock(){const w=weekState();if(!w.shown)return "";
   return `<div class="week"><ul class="days" aria-label="This week">${w.dots.map(d=>`<li class="d${d.cls?" "+d.cls:""}" aria-label="${d.label}"><i></i>${d.wd}</li>`).join("")}</ul><p class="wl">${w.line}${w.small?`<small>${w.small}</small>`:""}</p></div>`}
 /* ---------- app icon badge ----------
-   On an installed app the icon carries the pool questions due today, the home headline's number; once those are
+   On an installed app the icon carries the pool questions due today, never more than a quick set; once those are
    done it carries tomorrow's, so the icon still says something in the morning. With nothing coming, no badge.
    iOS shows it only once notification permission is granted (asked from a tap on home); Android needs nothing. */
-const badgeCount=()=>POOL.reduce((a,d)=>a+reviewsDue(d),0)||POOL.reduce((a,d)=>a+dueTomorrow(d),0);
+const badgeCount=()=>Math.min(QUICK,POOL.reduce((a,d)=>a+reviewsDue(d),0)||POOL.reduce((a,d)=>a+dueTomorrow(d),0));
 function updateBadge(){
   if(DEMO||!navigator.setAppBadge)return;
   const n=badgeCount();
@@ -398,6 +414,7 @@ function route(){
   const h=location.hash.slice(1);demoBar(false);afterQ=null;
   const m=h.match(/^([a-z0-9]+)\/(study|p)(?:\/([a-z0-9_-]+))?$/);
   if(h==="due")drill({mixed:true});
+  else if(h==="quick")drill({quick:true});
   else if(h==="hard")drill({cards:hardCards(),title:"Hardest for you",sub:"Questions you've missed more than once and haven't mastered, hardest first, due or not. Each shows how often it's been missed."});
   else if(h==="exam"&&COMPLETE)examScreen();
   else if(h==="exam/result"&&lastExam())examResult();
@@ -438,6 +455,8 @@ function home(){
   /* With nothing due, offer the first section that still has unseen questions, so the screen never dead-ends. */
   const next=POOL.find(d=>{const s=stats(d);return s.seen<s.total});
   const hard=hardCards().length;
+  /* With more due than one sitting holds, home leads with the set, not the pile. */
+  const qs=quickSet(),big=poolDue>QUICK,met=todayMet();
   updateBadge();
   let hinted=false;
   const row=([d,due,s])=>{
@@ -455,10 +474,10 @@ function home(){
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
   ${askBlock()}
-  ${poolSeen?`<div class="today">${!poolDue&&poolTom?`<b>${poolTom}</b><span>will be back tomorrow</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>
-  <p class="reach">${!poolDue&&poolTom?"That's all for today. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
+  ${poolSeen?`<div class="today">${!poolDue&&poolTom?`<b>${poolTom}</b><span>will be back tomorrow</span>`:big?`<b>${QUICK}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>
+  <p class="reach">${!poolDue&&poolTom?"That's all for today. ":""}${big?`${met?"Today's in. ":""}${poolDue} are due in all; the rest will wait. `:""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Start with ${POOL[0].code}; each answer shows why.</p>`}
-  ${poolDue?`<div class="actions"><button class="btn" data-go="due">${poolDue===1?"Review the 1 due question":`Review all ${poolDue} due questions`}</button></div>`
+  ${poolDue?`<div class="actions"><button class="btn" data-go="quick">${qs.fresh.length||big?`Quick ${qs.size}`:poolDue===1?"Review the 1 due question":`Review all ${poolDue} due questions`}</button></div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`
   :next?`<div class="actions"><button class="btn" data-go="${next.id}">${stats(next).seen?"Keep going with":"Start with"} ${next.code}: ${esc(next.name)}</button></div>`:""}
   ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
   ${weekBlock()}
@@ -524,6 +543,9 @@ function planBlock(){
     date=D>0?`<p>Exam in <b>${D} ${D===1?"day":"days"}</b>, ${dayLabel(EXAM.day)}.${D<=7?` Reviews are tightened so every card comes back before then.`:""} <button class="linkbtn" id="changeDate">Change</button>${prefs.showDate!==false?`<a href="https://hamstudy.org/sessions" target="_blank" rel="noopener">Find a session</a>`:""}</p>`
       :D===0?`<p>Exam day. Good luck. <button class="linkbtn" id="passYes">I passed</button><button class="linkbtn" id="clearDate">Clear date</button></p>`
       :"";
+    /* Twenty a day is the default pace; say so, once, when it cannot reach every question before the date. */
+    const unmet=POOL.reduce((a,d)=>a+d.Q.length,0)-seen;
+    if(D>0&&unmet>QUICK*D)date+=`<p class="muted">${unmet} questions are still new, and ${QUICK} a day won't reach them all in time. Take a second set on some days.</p>`;
     /* The FRN reminder stays until the person says they have one. */
     if(D!=null&&D>0&&prefs.showDate!==false&&!prefs.haveFRN)
       date+=`<p>Have your FRN? You'll need it at the exam. <a href="https://www.fcc.gov/wireless/support/universal-licensing-system-uls-resources/getting-fcc-registration-number-frn/" target="_blank" rel="noopener">Get one from the FCC</a><button class="linkbtn" id="haveFRN">I have one</button></p>`;
@@ -650,7 +672,7 @@ function about(){
   <p class="over">${C.over}</p><h1>How these drills work</h1>
   <p>Drills for the ${C.poolYears} ${C.shortName} question pool, worded as on the exam, with spaced review. ${C.aboutFacts}</p>
   <h2>How review works</h2>
-  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
+  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20: the reviews that matter most today, missed ones first, then new questions. More is there whenever you want it, and a section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
@@ -689,8 +711,12 @@ function moveOn(deck){
 const moveOnBtn=m=>`<button class="btn" id="moveOn">${m.label}</button>`;
 
 /* ---------- question drills ---------- */
-function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
+function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
   const app=$("app");prefs.dueOnly=!primer;
+  /* The quick set is a list drill of its own cards: reviews shuffled, then the new ones in teaching order. */
+  const set=quick?quickSet():null;
+  if(set){cards=shuffle(set.reviews).concat(set.fresh);listTitle=`Quick ${set.size||QUICK}`;
+    listSub=set.reviews.length?`The reviews that matter most today, missed ones first.${set.fresh.length?" Then new questions, each topic's basics first.":""}`:"New questions, each topic's basics first."}
   const list=!!cards,decks=mixed?POOL:list?[]:[deck],section=!!deck&&!primer;
   const all=list?cards:decks.flatMap(d=>d.Q.map(q=>({d,q})));
   const grpOf=(d,id)=>d.id==="math"?(C.mathGroups.includes(id.slice(0,3))?id.slice(0,3):"X"):id.slice(0,3);
@@ -732,19 +758,26 @@ function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
     const g=inGroup(),t=dayNum();
     const n=g.filter(due).length,m=g.filter(x=>isMastered(x.d.id,x.q[0])).length,tom=g.filter(x=>{const r=srsOf(x.d.id)[x.q[0]];return r&&r.due===t+1}).length;
     const tail=`${mixed?"":`, ${m} of ${g.length} mastered`}${tom?`, ${tom} coming up tomorrow`:""}`;
-    $("srsline").textContent=list?`${g.length} ${g.length===1?"question":"questions"}, ${n} of them due today.`:dueOnly()?sessionLine(startPool.length,startPool.filter(due).length,tail):`${n} due today${tail}.`;
+    $("srsline").textContent=quick?(startPool.length?`${startPool.length} in this set, ${startPool.some(due)?`${startPool.filter(due).length} still to get right`:"all answered right"}.`:"")
+      :list?`${g.length} ${g.length===1?"question":"questions"}, ${n} of them due today.`:dueOnly()?sessionLine(startPool.length,startPool.filter(due).length,tail):`${n} due today${tail}.`;
     chipCounts();
   }
   /* Reviews come first, shuffled. New cards follow grouped by topic in pool order, and the topic's basics
      come before its first new card; a review never stops for basics. */
-  const basicsFor=x=>deck&&!primer&&deck.CON&&!isSeen(deck.id,x.q[0])?deck.CON[x.q[0]]:null;
+  const basicsFor=x=>(section||quick)&&x.d.CON&&!isSeen(x.d.id,x.q[0])?x.d.CON[x.q[0]]:null;
+  const unseen=x=>!isSeen(x.d.id,x.q[0]);
   function start(){
     let pool=inGroup();
     if(dueOnly())pool=pool.filter(due);
-    startPool=pool;
-    if(!list)pool=shuffle(pool);
-    const ord=Object.keys(deck&&deck.P||{}),fresh=pool.filter(basicsFor);
-    items=pool.filter(x=>!basicsFor(x)).concat(ord.flatMap(k=>fresh.filter(x=>basicsFor(x)===k)));
+    if(list)items=pool;
+    else if(mixed)items=shuffle(pool);
+    else{
+      /* A section brings in its new questions a quick set at a time, after every review it has due. */
+      let fresh=freshIn(deck,pool.map(x=>x.q)).map(q=>({d:deck,q}));
+      if(section&&dueOnly())fresh=fresh.slice(0,QUICK);
+      items=shuffle(pool.filter(x=>!unseen(x))).concat(fresh);
+    }
+    startPool=items.slice();
     metAtStart=todayMet();shown=null;i=0;done=0;fr=0;fd=0;render();
   }
   function status(){
@@ -757,6 +790,7 @@ function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
     afterQ=null;
     status();const c=$("card");keepInView(c);
     if(!items.length){c.innerHTML=mixed?`<p class="q">Nothing is due for review today.</p><p>Spacing works best when cards rest. Come back tomorrow, or go back to all sections and open one to practice anyway.</p>`
+      :quick?`<p class="q">Nothing is left for today.</p><p>Every question has been seen, and none is due. Come back tomorrow.</p>`
       :list?`<p class="q">Nothing here.</p><p>No question has been missed more than once without being mastered since.</p>`
       :dueOnly()?`<p class="q">Nothing is due here today.</p><p>Spacing works best when cards rest. Come back tomorrow, or turn off Due today to practice anyway.</p>`:`<p class="q">No questions match.</p>`;
       const m=section&&dueOnly()&&group==="all"?moveOn(deck):null;
@@ -768,17 +802,26 @@ function drill({deck,mixed,primer,cards,title:listTitle,sub:listSub}){
       /* Where to go next: after a pass over cards that were not due, or once every card in the section is seen and resting. */
       const resting=section&&dueOnly()&&!deck.Q.some(q=>isDue(deck.id,q[0])),m=section&&(!dueOnly()||resting)?moveOn(deck):null;
       const why=!m?"":resting?`Every ${deck.code} question has been seen and now waits for its review day.`:"Questions that aren't due gain little from another pass today.";
-      c.innerHTML=`<div class="end"><h2>${fr}/${fd}</h2><p>${pct}% right on the first try.${fd&&fr===fd?"":` The exam pass mark is ${Math.round(C.pass/C.examQ*100)}%.`}</p>${todayLine(metAtStart)}${dueOnly()?`<p>${left?`${left} more ${left===1?"question is":"questions are"} due today.`:"That's everything due today."} ${tom} will be back tomorrow.</p>`:""}${m?`<p class="nudge">${why} ${m.line}</p>`:""}</div>
-      <div class="actions">${m?moveOnBtn(m):""}<button class="btn${m?" ghost":""}" id="home">Back to all sections</button>${dueOnly()&&!left?"":`<button class="btn ghost" id="again">Start over</button>`}</div>`;
-      $("home").onclick=goHome;if($("again"))$("again").onclick=start;if(m)$("moveOn").onclick=()=>go(m.go);say(c.querySelector(".end").textContent);
+      /* What is left in a section: reviews still due today, or questions not yet met, which come a set at a time. */
+      const newLeft=section?inGroup().filter(unseen).length:0,revLeft=left-newLeft;
+      const more=quick?quickSet():null,rest=quick?poolDue():0;
+      const leftLine=quick?(rest?`${rest} more ${rest===1?"is":"are"} due, and ${rest===1?"it":"they"} will keep. A card that waits a day loses little.`:more.size?"That's every review due today.":"That's everything for today.")
+        :revLeft?`${revLeft} more ${revLeft===1?"question is":"questions are"} due today. ${tom} will be back tomorrow.`
+        :newLeft?`${newLeft} ${deck.code} ${newLeft===1?"question is":"questions are"} still new to you. ${tom} will be back tomorrow.`
+        :`That's everything due today. ${tom} will be back tomorrow.`;
+      const againBtn=quick?(more.size?`<button class="btn ghost" id="again">Another ${more.size}</button>`:"")
+        :dueOnly()&&!left?"":`<button class="btn ghost" id="again">${dueOnly()&&newLeft&&!revLeft?`${Math.min(QUICK,newLeft)} more new ${Math.min(QUICK,newLeft)===1?"question":"questions"}`:"Start over"}</button>`;
+      c.innerHTML=`<div class="end"><h2>${fr}/${fd}</h2><p>${pct}% right on the first try.${fd&&fr===fd?"":` The exam pass mark is ${Math.round(C.pass/C.examQ*100)}%.`}</p>${todayLine(metAtStart)}${dueOnly()||quick?`<p>${leftLine}</p>`:""}${m?`<p class="nudge">${why} ${m.line}</p>`:""}</div>
+      <div class="actions">${m?moveOnBtn(m):""}<button class="btn${m?" ghost":""}" id="home">${quick?"Done for today":"Back to all sections"}</button>${againBtn}</div>`;
+      $("home").onclick=goHome;if($("again"))$("again").onclick=quick?()=>drill({quick:true}):start;if(m)$("moveOn").onclick=()=>go(m.go);say(c.querySelector(".end").textContent);
       if(fd&&fr===fd)wink(`${fr} out of ${fd}`,"Wouldn't that be just like you?");
       return;
     }
     const {d,q}=items[i];
-    if(basicsFor(items[i])&&basicsFor(items[i])!==shown){
-      const k=basicsFor(items[i]),[t,b]=deck.P[k];let n=0;while(i+n<items.length&&basicsFor(items[i+n])===k)n++;
-      c.innerHTML=`<p class="topic">Basics</p><h2 class="ptitle" id="ptitle">${t}</h2><div class="primer">${b}</div><p class="topic">Covers the next ${n===1?"question":n+" questions"}. <a href="#${deck.id}/study" style="color:inherit">Read all the ${deck.code} basics</a>.</p><div class="actions"><button class="btn" id="go" aria-describedby="ptitle">Show the question</button></div>`;
-      $("go").onclick=()=>{shown=k;render()};$("go").focus({preventScroll:true});return;
+    if(basicsFor(items[i])&&items[i].d.id+"/"+basicsFor(items[i])!==shown){
+      const pd=items[i].d,k=basicsFor(items[i]),[t,b]=pd.P[k];let n=0;while(i+n<items.length&&items[i+n].d===pd&&basicsFor(items[i+n])===k)n++;
+      c.innerHTML=`<p class="topic">Basics</p><h2 class="ptitle" id="ptitle">${t}</h2><div class="primer">${b}</div><p class="topic">Covers the next ${n===1?"question":n+" questions"}. <a href="#${pd.id}/study" style="color:inherit">Read all the ${pd.code} basics</a>.</p><div class="actions"><button class="btn" id="go" aria-describedby="ptitle">Show the question</button></div>`;
+      $("go").onclick=()=>{shown=pd.id+"/"+k;render()};$("go").focus({preventScroll:true});return;
     }
     const [id,text,opts,ans,note,fig]=q;
     const hasAll=opts.some(o=>/^All these/.test(o));

@@ -2,6 +2,12 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 75 (December 4)
+- Quick 20. With more than 20 questions due, home no longer leads with the whole pile: the headline is "20 questions for today", the button is "Quick 20", and the full count sits in the small line with a link to review everything. The set takes the reviews that lose most by waiting: missed cards first, then the newest, then the longest overdue. With fewer than 20 due it tops up with new questions, each topic's basics first.
+- The set's end screen closes the day first ("Today's in."), says the rest will keep, and then offers "Done for today" or "Another 20".
+- A section now brings in its new questions 20 at a time, after its reviews, with "20 more new questions" at the end. Turning off Due today still shows every question.
+- The app icon's count stops at 20. With an exam date set, home says so when 20 a day cannot reach every new question in time.
+
 ## 74 (December 4)
 - A section drill now says where to go next, at two stopping points. When every question in the section has been seen and none is due, the end screen and the "Nothing is due here today" screen name the next section with questions you haven't met, with a button to start it. After a pass with Due today turned off, the end screen says that questions not yet due gain little from another pass today, and names the same section. With every section seen, it offers the day's reviews in other sections. Mixed, hardest, practice-exam and basics drills are unchanged.
 

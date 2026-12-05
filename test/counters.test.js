@@ -19,19 +19,20 @@ const ended=a=>/class="end"/.test(card(a));
 
 test("question drill: the lines name what they count, a miss stays due and comes back marked Repeat, Start over hides at the end",()=>{
   const a=load();a.run("drill({deck:DECK.t1})");
-  const N=a.run("DECK.t1.Q.length");
-  assert.equal(line(a),`${N} due today, ${N} still to get right, 0 of ${N} mastered.`);
+  /* A fresh section brings in its new questions a quick set at a time: N in the session, M in the section. */
+  const M=a.run("DECK.t1.Q.length"),N=a.run("QUICK");
+  assert.equal(line(a),`${N} due today, ${N} still to get right, 0 of ${M} mastered.`);
   assert.equal(pos(a),`Question 1 of ${N}`);assert.equal(score(a),"");
   basics(a);const first=qid(a);
   assert.doesNotMatch(card(a),/qrep/);assert.match(card(a),/aria-labelledby="qtext"/);
   answer(a,false);
   assert.equal(pos(a),`Question 1 of ${N+1}, including 1 repeat`);
   assert.equal(score(a),"0 of 1 question right on the first try");
-  assert.equal(line(a),`${N} due today, ${N} still to get right, 0 of ${N} mastered.`,"a miss is due again today");
+  assert.equal(line(a),`${N} due today, ${N} still to get right, 0 of ${M} mastered.`,"a miss is due again today");
   next(a);
   for(let k=0;k<3;k++){basics(a);answer(a,true);next(a)}
   assert.equal(score(a),"3 of 4 questions right on the first try");
-  assert.match(line(a),new RegExp(`^${N} due today, ${N-3} still to get right, 0 of ${N} mastered, 3 coming up tomorrow\\.$`));
+  assert.match(line(a),new RegExp(`^${N} due today, ${N-3} still to get right, 0 of ${M} mastered, 3 coming up tomorrow\\.$`));
   basics(a);
   assert.equal(qid(a),first,"the miss returns four places on");
   assert.match(card(a),/^<p class="topic"><span class="rep" id="qrep">Repeat<\/span> &middot; <span class="qid">/);
@@ -39,19 +40,19 @@ test("question drill: the lines name what they count, a miss stays due and comes
   answer(a,true);
   assert.equal(score(a),"3 of 4 questions right on the first try","a repeat is not a first try");
   assert.equal(pos(a),`Question 5 of ${N+1}, including 1 repeat`);
-  assert.match(line(a),new RegExp(`^${N} due today, ${N-4} still to get right, 0 of ${N} mastered, 4 coming up tomorrow\\.$`));
+  assert.match(line(a),new RegExp(`^${N} due today, ${N-4} still to get right, 0 of ${M} mastered, 4 coming up tomorrow\\.$`));
   next(a);
   for(let k=0;k<N+2&&!ended(a);k++){basics(a);answer(a,true);next(a)}
   assert.ok(ended(a));
-  assert.equal(line(a),`${N} due today, all answered right, 0 of ${N} mastered, ${N} coming up tomorrow.`);
+  assert.equal(line(a),`${N} due today, all answered right, 0 of ${M} mastered, ${N} coming up tomorrow.`);
   assert.equal(pos(a),`Question ${N+1} of ${N+1}, including 1 repeat`);
   assert.equal(score(a),`${N-1} of ${N} questions right on the first try`);
-  assert.match(card(a),/That's everything due today\. \d+ will be back tomorrow\./);
-  assert.doesNotMatch(card(a),/id="again"/,"nothing is left due, so Start over would show nothing");
+  assert.match(card(a),new RegExp(`${M-N} T1 questions are still new to you\\. ${N} will be back tomorrow\\.`));
+  assert.match(card(a),new RegExp(`id="again">${N} more new questions<`),"the next set is one tap away");
   /* Due today off: the session is not the due set, so the line says what is due, as before. */
   a.run(`$("dueOnly").checked=false;$("dueOnly").onchange();0`);
-  assert.equal(line(a),`0 due today, 0 of ${N} mastered, ${N} coming up tomorrow.`);
-  assert.equal(pos(a),`Question 1 of ${N}`);
+  assert.equal(line(a),`${M-N} due today, 0 of ${M} mastered, ${N} coming up tomorrow.`);
+  assert.equal(pos(a),`Question 1 of ${M}`);
 });
 
 test("question drill: the review-all line has no mastered clause, and nothing due reads Nothing due today",()=>{

@@ -85,6 +85,12 @@ Export writes the same records to a JSON file, with the badges, the exam date, t
 
 `capInterval` applies the exam date: nothing is scheduled on or past the exam, and inside the last week each interval is at most half the days left, so every card comes back at least once more.
 
+## Quick set
+
+`QUICK` is 20, one sitting. `quickSet` picks it: pool reviews due today ordered by last answer a miss (`lastMissed`), then level, then due day, cut at 20; with fewer, questions not yet met from the first pool section that has any, in teaching order (`freshIn`: by the order of the section's primers). `#quick` runs it as a list drill, reviews shuffled and new questions after with their basics. Its end screen gives the day line, what is still due, Done for today, and Another 20 while `quickSet` has more.
+
+Home leads with the set once more than 20 are due: the headline is 20, the count of everything due moves to the small line with a link to `#due`. A section drill with Due today on takes all its due reviews and at most 20 new questions per run. `badgeCount` stops at 20. The day's floor stays 10. With an exam date, the plan block adds a line when the questions still new exceed 20 times the days left.
+
 ## Week
 
 `days` is the log the home strip reads. A day is met when `x`, or `n >= floor`, with `floor = d >= 1 ? min(10, d) : 10`; the week runs Monday to Sunday (`weekday = (day + 3) % 7`), five met days make it, and `weeksInARow` counts made weeks back from last week, plus this one once made. Days before the log's first entry are neither studied nor days off, but they use up the week's slack. `record`, `saveExam` and home's first visit of a day write the log; with no log at all, the last fourteen days are rebuilt from the records' `last`, at startup (just before the first screen, since a deck saved on the way updates the icon badge) and after an import, each with `d = n`: what was due is unknown, and a day the learner showed up keeps its credit. An entry dated after today is dropped on load.
@@ -105,7 +111,7 @@ From the day after the exam date (`askPassed`), home shows a card asking whether
 
 ## Screens
 
-The page is a hash router (`route`): home, a deck's drill (`#t1`), a primer drill (`#t1/p/<key>`), study pages (`#t1/study`, `#study`), `#due`, `#hard`, `#symbols`, a flash-card deck (`#edges`, `#facts`), `#about` (How it works), `#passed` (the celebration, only once `passed` is stored), and the practice exam (`#exam`, `#exam/result`, `#exam/missed`). Each screen function rebuilds `#app` from a template string. In-app moves push history entries carrying their depth, so the phone's Back button retraces them.
+The page is a hash router (`route`): home, `#quick` (the quick set), a deck's drill (`#t1`), a primer drill (`#t1/p/<key>`), study pages (`#t1/study`, `#study`), `#due`, `#hard`, `#symbols`, a flash-card deck (`#edges`, `#facts`), `#about` (How it works), `#passed` (the celebration, only once `passed` is stored), and the practice exam (`#exam`, `#exam/result`, `#exam/missed`). Each screen function rebuilds `#app` from a template string. In-app moves push history entries carrying their depth, so the phone's Back button retraces them.
 
 In a drill, reviews come first, shuffled; new cards follow grouped by topic in pool order, each topic's primer shown before its first new card. Answer order is shuffled except where an option reads "All these choices are correct". A list drill (`drill({cards})`, used by `#hard` and `#exam/missed`) runs the cards it is given in that order, due or not. A miss comes back four places on as a repeat (`re`), which counts for nothing on the first-try score. The three counter lines are shared (`sessionLine`, `posLine`, `scoreLine`): the session line counts the session's own start pool (`startPool`, set in `start`), so it reads "N due today, M still to get right" and M never exceeds N however the day rolls over; the position counts the list with its repeats; the score counts distinct items. Each group chip in a section drill counts the cards whose last answer was a miss (`lastMissed`: level 0 with `due` still equal to `fail`).
 
@@ -119,7 +125,7 @@ At two stopping points a section drill names where to go next (`moveOn`): the fi
 
 ## App icon badge
 
-`badgeCount` is the pool reviews due today, or the cards due tomorrow once today's are done. `updateBadge` sets or clears the icon badge from `saveSrs`, `home` and the page going hidden; it does nothing in demo mode or where the Badging API is missing. iOS shows the badge only after notification permission, asked from a line on home that appears on an installed iOS copy; Chrome for Android has no Badging API.
+`badgeCount` is the pool reviews due today, or the cards due tomorrow once today's are done, and never more than 20. `updateBadge` sets or clears the icon badge from `saveSrs`, `home` and the page going hidden; it does nothing in demo mode or where the Badging API is missing. iOS shows the badge only after notification permission, asked from a line on home that appears on an installed iOS copy; Chrome for Android has no Badging API.
 
 ## Demo mode
 

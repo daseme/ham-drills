@@ -185,8 +185,9 @@ const answerSym=a=>a.run(`(()=>{const h=$("card").innerHTML,s=DECK.symbols.S.fil
 
 test("the drill's end screen says Today's in once, the session that met the day",()=>{
   const a=at(MON);a.run("drill({deck:DECK.t1})");
+  /* A fresh section brings in a quick set of new questions, 20, which is past the day's floor of 10. */
   const N=a.run("DECK.t1.Q.length");
-  for(let k=0;k<N;k++){basics(a);answer(a);next(a)}
+  for(let k=0;k<20;k++){basics(a);answer(a);next(a)}
   assert.match(card(a),/<p class="win">Today's in\. 1 day this week, 2 days off left\.<\/p>/);
   a.run(`$("dueOnly").checked=false;$("dueOnly").onchange();0`);
   for(let k=0;k<N;k++){basics(a);answer(a);next(a)}
