@@ -2,6 +2,9 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 79 (December 5)
+- Home, with nothing due today, no longer leads with a big count of what comes back tomorrow. That count is now a small line under the Quick 20 and Quick 10 buttons.
+
 ## 78 (December 5)
 - Quick 10. Home now has a second, shorter set beside Quick 20: the first 10 of the same pick, enough to meet the day. "Another set" after it is another 10.
 

@@ -463,7 +463,9 @@ function home(){
   const untouchedQs=untouched.reduce((a,d)=>a+d.exam,0);
   const hard=hardCards().length;
   /* Home's one button is always the quick set. With more due than one sitting holds, the headline is the set, not the pile. */
-  const qs=quickSet(),big=poolDue>QUICK,met=todayMet();
+  /* With nothing due, tomorrow's count is a small line under the buttons, not a headline: it is a fact for whoever
+     wants it, and no one's task for today. */
+  const qs=quickSet(),big=poolDue>QUICK,met=todayMet(),rested=!poolDue&&poolTom;
   updateBadge();
   let hinted=false;
   const row=([d,due,s])=>{
@@ -481,10 +483,11 @@ function home(){
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
   ${askBlock()}
-  ${poolSeen?`<div class="today">${!poolDue&&poolTom?`<b>${poolTom}</b><span>will be back tomorrow</span>`:big?`<b>${QUICK}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>
-  <p class="reach">${!poolDue&&poolTom?"That's all for today. ":""}${big&&met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
+  ${poolSeen?`${rested?"":`<div class="today">${big?`<b>${QUICK}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
+  <p class="reach">${rested?"That's all for today. ":""}${big&&met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Each answer shows why.</p>`}
   ${qs.size?`<div class="actions"><button class="btn" data-go="quick">Quick ${qs.size}</button>${qs.size>SHORT?`<button class="btn ghost" data-go="quick${SHORT}">Quick ${SHORT}</button>`:""}</div>${big?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
+  ${rested?`<p class="reach tom">${poolTom} will be back tomorrow.</p>`:""}
   ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
   ${weekBlock()}
   ${planBlock()}

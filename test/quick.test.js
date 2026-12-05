@@ -114,7 +114,8 @@ test("a set of new questions shows each topic's basics first, and a miss does no
   finish(A);
   assert.equal(A.run("poolDue()"),0,"the set leaves nothing due today");
   A.run("home()");
-  assert.match(html(A),/<div class="today"><b>20<\/b><span>will be back tomorrow<\/span><\/div>/);
+  assert.match(html(A),/<p class="reach">That's all for today\. [^<]*<\/p>\s*<div class="actions">.*?<\/div>\s*<p class="reach tom">20 will be back tomorrow\.<\/p>/s,"tomorrow's count is a small line under the buttons");
+  assert.ok(!html(A).includes('class="today"'),"no big number");
   assert.ok(!html(A).includes("due today"));
   assert.equal(pos(A),"20/20","20 questions, no repeats");
 });

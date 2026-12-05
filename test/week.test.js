@@ -250,7 +250,8 @@ test("home says that's all for today and what comes back tomorrow once today's r
   const rec=(due,last)=>`{lv:1,due:${due},last:${last},fail:null,n:1}`;
   a.run(`SRS.t1={T1A01:${rec(T+1,T)},T1A02:${rec(T+1,T)},T1A03:${rec(T+5,T-2)}};SRS.math={T5B01:${rec(T+1,T)}};saveSrs("t1");saveSrs("math");home()`);
   let h=a.run(`$("app").innerHTML`);
-  assert.match(h,/<div class="today"><b>2<\/b><span>will be back tomorrow<\/span><\/div>\s*<p class="reach">That's all for today\. 3 of \d+ seen\./);
+  assert.match(h,/<p class="reach">That's all for today\. 3 of \d+ seen\./);
+  assert.match(h,/<\/div>\s*<p class="reach tom">2 will be back tomorrow\.<\/p>/);assert.doesNotMatch(h,/class="today"/);
   assert.doesNotMatch(h,/due today/);
   /* One review still due: the tile counts today, and tomorrow is not mentioned. */
   a.run(`SRS.t2={T2A01:${rec(T,T-1)}};saveSrs("t2");home()`);
