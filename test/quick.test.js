@@ -110,8 +110,12 @@ test("a set of new questions shows each topic's basics first, and a miss does no
   const first=card(A).match(/class="qid">([^<]+)</)[1];
   A.run(`(()=>{const q=DECK.t1.Q.find(q=>q[0]===${JSON.stringify(first)});[...$("ans").children].find(b=>+b.dataset.oi!==q[3]).onclick();$("next").onclick()})();0`);
   assert.equal(pos(A),"2/20");
-  assert.equal(A.run(`DECK.t1.Q.filter(q=>lastMissed("t1",q[0])).length`),1,"the miss is recorded");
+  assert.deepEqual(A.run(`(r=>[r.lv,r.due-dayNum(),r.w])(srsOf("t1")[${JSON.stringify(first)}])`),[0,1,1],"the miss is recorded, and waits for tomorrow");
   finish(A);
+  assert.equal(A.run("poolDue()"),0,"the set leaves nothing due today");
+  A.run("home()");
+  assert.match(html(A),/<div class="today"><b>20<\/b><span>will be back tomorrow<\/span><\/div>/);
+  assert.ok(!html(A).includes("due today"));
   assert.equal(pos(A),"20/20","20 questions, no repeats");
 });
 

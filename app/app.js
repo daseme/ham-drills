@@ -125,9 +125,11 @@ function step(r0,ok,t,exam=EXAM.day){
   else if(r.last!==t){r.lv=Math.min(r.lv+1,IV.length-1);r.due=t+capInterval(IV[r.lv],t,exam)}
   r.last=t;r.n=(r.n||0)+1;if(!ok)r.w=(r.w||0)+1;return r;
 }
-function record(id,k,ok){
-  /* The day is touched before the step, so a first answer that is the day's first touch counts as due, not done. */
-  const t=dayNum();touchDay(t);const s=srsOf(id);s[k]=step(s[k],ok,t);s[k].ts=Date.now();saveSrs(id);noteAnswer(t);
+function record(id,k,ok,rest){
+  /* The day is touched before the step, so a first answer that is the day's first touch counts as due, not done.
+     With rest (the quick set), a miss waits for tomorrow at level 0, the record a miss put right the same day would
+     have: the set leaves nothing behind that reads as due today. */
+  const t=dayNum();touchDay(t);const s=srsOf(id);s[k]=step(s[k],ok,t);if(rest&&!ok)s[k].due=t+1;s[k].ts=Date.now();saveSrs(id);noteAnswer(t);
   if(ok)awardBadges(DECK[id]);
 }
 /* True if this card has ever been answered correctly; a miss on such a card gets a Lemon line instead of "Not quite."
@@ -675,7 +677,7 @@ function about(){
   <p class="over">${C.over}</p><h1>How these drills work</h1>
   <p>Drills for the ${C.poolYears} ${C.shortName} question pool, worded as on the exam, with spaced review. ${C.aboutFacts}</p>
   <h2>How review works</h2>
-  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20: the reviews that matter most today, missed ones first, then new questions. The set counts up to 20 and stops; a miss is recorded and comes back on a later day's schedule, not in the set. Quick 20 is always the button on home, as many times a day as you like; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
+  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20: the reviews that matter most today, missed ones first, then new questions. The set counts up to 20 and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 is always the button on home, as many times a day as you like; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
@@ -844,7 +846,7 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
     const {d,q}=items[i],[id,,,ans,note]=q,ok=oi===ans;
     [...$("ans").children].forEach(b=>{b.disabled=true;const v=+b.dataset.oi;if(v===ans)b.classList.add("right");else if(v===oi)b.classList.add("wrong")});
     done++;if(!items[i].re){fd++;if(ok)fr++}
-    const lemon=!ok&&hadRight(d.id,id);record(d.id,id,ok);
+    const lemon=!ok&&hadRight(d.id,id);record(d.id,id,ok,quick);
     if(!ok&&retry()){items.splice(Math.min(i+4,items.length),0,{...items[i],re:1})}
     status();
     loadExplain();
