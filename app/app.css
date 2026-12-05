@@ -37,7 +37,34 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font
 .plan .set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
 .plan input[type=date]{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color-scheme:inherit}
 .plan .links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
-.plan p>a+.linkbtn,.plan p>.linkbtn+a{margin-left:12px}
+.plan p>a+.linkbtn,.plan p>.linkbtn+a,.plan p>.linkbtn+.linkbtn{margin-left:12px}
+/* the question home asks once the exam date is behind */
+.ask{background:var(--amber-bg);border-radius:12px;padding:14px 16px 16px;margin:10px 0 16px}
+.ask p{margin:0;font-size:19px}
+.ask .actions{margin-top:12px}
+/* passed: confetti and balloons over the page, the tower sending its waves */
+.won{text-align:center}
+.won .back{display:block}
+.won h1{font-size:clamp(48px,15vw,84px);color:var(--amber);margin:10px 0 8px;animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}
+.won p{margin:0 auto 10px;max-width:30em}
+.won .lead{font-size:22px;font-weight:700}
+.won .sign{color:var(--muted)}
+.won .actions{justify-content:center;margin-top:20px}
+.beacon{display:block;width:min(52vw,210px);height:auto;margin:8px auto 0;color:var(--gold);overflow:visible}
+.beacon .tip{fill:currentColor}
+.beacon .w{animation:beam 1.5s ease-in-out infinite}.beacon .w2{animation-delay:.25s}.beacon .w3{animation-delay:.5s}
+.party{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.party i{position:absolute;top:0;width:9px;height:15px;border-radius:2px;animation:fall 4s linear 3 both}
+.party i.dot{width:10px;height:10px;border-radius:50%}
+.party .bal{position:absolute;top:0;width:58px;transform-origin:50% 100%;animation:rise 9s linear 2 both,sway 3s ease-in-out infinite alternate}
+.bal ellipse,.bal path{fill:currentColor}
+.bal .str{fill:none;stroke:var(--muted);stroke-width:1.2}
+.bal .shine{fill:#fff;opacity:.35}
+@keyframes fall{from{transform:translateY(-6vh) rotate(0)}to{transform:translateY(106vh) rotate(var(--spin))}}
+@keyframes rise{from{translate:0 104vh}to{translate:0 -180px}}
+@keyframes sway{from{rotate:-5deg}to{rotate:5deg}}
+@keyframes beam{0%,100%{opacity:.15}45%{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .decks{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)}
 .decks li{border-bottom:1px solid var(--line)}
 .row{font:inherit;color:inherit;background:none;border:0;width:100%;text-align:left;display:grid;grid-template-columns:104px 1fr auto;gap:2px 10px;align-items:center;padding:12px 2px;cursor:pointer}
@@ -238,4 +265,4 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 @keyframes winkveil{0%{opacity:0}6%{opacity:1}94%{opacity:1}100%{opacity:0}}
 @keyframes wink1{0%{opacity:0}8%{opacity:1}38%{opacity:1}46%{opacity:0}100%{opacity:0}}
 @keyframes wink2{0%{opacity:0}48%{opacity:0}56%{opacity:1}92%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion: reduce){.bar span{transition:none}.exam .card{transition:none;transform:none}.wink,.wink>*{animation:none;opacity:1}.wink{display:flex;flex-direction:column;align-items:center;justify-content:center}.wink b{margin-bottom:.15em}}
+@media (prefers-reduced-motion: reduce){.won{position:relative}.won h1,.beacon .w,.party i,.party .bal{animation:none}.party{position:absolute;inset:36px 0 auto;height:260px;z-index:-1}.party i{top:var(--y);opacity:.75}.party .bal{top:var(--y)}.party .bal:nth-of-type(n+3):nth-of-type(-n+5){display:none}.bar span{transition:none}.exam .card{transition:none;transform:none}.wink,.wink>*{animation:none;opacity:1}.wink{display:flex;flex-direction:column;align-items:center;justify-content:center}.wink b{margin-bottom:.15em}}

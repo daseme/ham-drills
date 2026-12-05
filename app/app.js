@@ -271,6 +271,13 @@ function setExamDay(day){EXAM.day=day;if(day==null)drop("examDay");else put("exa
 const isoToDay=iso=>{const [y,m,d]=iso.split("-").map(Number);return Math.floor(Date.UTC(y,m-1,d)/86400000)};
 const dayToIso=day=>new Date(day*86400000).toISOString().slice(0,10);
 const dayLabel=day=>new Date(day*86400000).toLocaleDateString(undefined,{timeZone:"UTC",weekday:"short",month:"short",day:"numeric"});
+/* Once the exam date is behind, home asks whether the exam was passed. Yes saves the exam's day as {day} and opens
+   the celebration; the exam date is cleared either way, so the question is asked once. */
+const validPassed=p=>!!p&&typeof p==="object"&&Number.isInteger(p.day)&&p.day>0;
+let PASSED=(p=>validPassed(p)?{day:p.day}:null)(get("passed",null));
+function setPassed(day){PASSED=day==null?null:{day};if(PASSED)put("passed",PASSED);else drop("passed")}
+/* Passed: the day is kept, the exam date and its reminders go. */
+function markPassed(day=EXAM.day==null?dayNum():Math.min(EXAM.day,dayNum())){setPassed(day);setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs()}
 
 /* ---------- estimated score ----------
    Expected correct per section = its exam count times a weighted share of cards by state. Two weightings
@@ -387,6 +394,7 @@ function route(){
   else if(h==="exam/missed"&&examMissed().length)drill({cards:examMissed(),title:"Missed on the practice exam",sub:"The questions the last practice exam caught, due or not. Answers here count as reviews."});
   else if(h==="study")study(null);
   else if(h==="about")about();
+  else if(h==="passed"&&PASSED)celebrate();
   else if(m&&DECK[m[1]]&&m[2]==="study")study(DECK[m[1]]);
   else if(m&&DECK[m[1]]&&m[2]==="p"&&DECK[m[1]].P&&DECK[m[1]].P[m[3]])drill({deck:DECK[m[1]],primer:m[3]});
   else if(h==="symbols"&&DECK.symbols)symbols();
@@ -436,6 +444,7 @@ function home(){
   app.innerHTML=`
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
+  ${askBlock()}
   ${poolSeen?`<div class="today">${!poolDue&&poolTom?`<b>${poolTom}</b><span>will be back tomorrow</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>
   <p class="reach">${!poolDue&&poolTom?"That's all for today. ":""}${poolSeen} of ${poolTotal} seen.${untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Start with ${POOL[0].code}; each answer shows why.</p>`}
@@ -464,10 +473,19 @@ function home(){
     if(day<t){if(+v.slice(0,4)>=new Date().getFullYear())toast("Pick today or a later date.");return}
     if(day>t+730)return;
     setExamDay(day);editingDate=false;prefs.showDate=true;savePrefs();home()};
+  if($("passYes"))$("passYes").onclick=()=>{markPassed();go("passed")};
+  if($("passNo"))$("passNo").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();toast("Your progress is all still here. Set a new date when you have one.");home()};
+  if($("unpass"))$("unpass").onclick=()=>{setPassed(null);home()};
   if($("clearDate"))$("clearDate").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs();home()};
   if($("haveFRN"))$("haveFRN").onclick=()=>{prefs.haveFRN=true;savePrefs();home()};
   if($("hideEst"))$("hideEst").onclick=()=>{prefs.showEst=!prefs.showEst;savePrefs();home()};
   if($("askBadge"))$("askBadge").onclick=()=>Notification.requestPermission().then(()=>{updateBadge();home()},()=>home());
+}
+/* The day after the exam date and from then on, until it is answered. */
+const askPassed=()=>!PASSED&&EXAM.day!=null&&daysToExam()<0;
+function askBlock(){
+  return askPassed()?`<div class="ask" role="group" aria-labelledby="askQ"><p id="askQ">Your exam was ${dayLabel(EXAM.day)}. <b>Did you pass?</b></p>
+  <div class="actions"><button class="btn" id="passYes">Yes, I passed</button><button class="btn ghost" id="passNo">Not yet</button></div></div>`:"";
 }
 const estReady=()=>COMPLETE&&POOL.reduce((a,d)=>a+stats(d).seen,0)>=Math.ceil(POOL.reduce((a,d)=>a+d.Q.length,0)*EST_MIN);
 function planBlock(){
@@ -478,13 +496,15 @@ function planBlock(){
     :prefs.showEst?`<p class="${pass?"pass":e.hi<C.pass?"short":""}">Likely <b>${e.lo===e.hi?e.lo:`${e.lo} to ${e.hi}`} of ${C.examQ}</b>; ${C.pass} passes.${e.gain.length?` Most to gain: ${e.gain.join(", ")}.`:""} <button class="linkbtn" id="hideEst">Hide</button></p>`
     :`<p class="muted">Estimated score hidden. <button class="linkbtn" id="hideEst">Show</button></p>`;
   let date;
-  if(editingDate||(EXAM.day==null&&prefs.showDate)){
+  if(PASSED&&EXAM.day==null&&!editingDate){
+    date=`<p class="pass"><b>You passed</b> the ${C.shortName} exam, ${dayLabel(PASSED.day)}. <a href="#passed">Celebrate again</a><button class="linkbtn" id="unpass">Undo</button></p>`;
+  }else if(editingDate||(EXAM.day==null&&prefs.showDate)){
     date=`<div class="set"><label for="examDate">Exam date</label><input type="date" id="examDate" min="${dayToIso(dayNum())}"${EXAM.day!=null?` value="${dayToIso(EXAM.day)}"`:""}><button class="linkbtn" id="cancelDate">Never mind</button>${EXAM.day!=null?`<button class="linkbtn" id="clearDate">Remove the date</button>`:""}</div>
     <p class="links"><a href="https://hamstudy.org/sessions" target="_blank" rel="noopener">HamStudy session finder</a><a href="https://www.arrl.org/find-an-amateur-radio-license-exam-session" target="_blank" rel="noopener">ARRL session finder</a></p>`;
   }else if(EXAM.day!=null){
     date=D>0?`<p>Exam in <b>${D} ${D===1?"day":"days"}</b>, ${dayLabel(EXAM.day)}.${D<=7?` Reviews are tightened so every card comes back before then.`:""} <button class="linkbtn" id="changeDate">Change</button>${prefs.showDate!==false?`<a href="https://hamstudy.org/sessions" target="_blank" rel="noopener">Find a session</a>`:""}</p>`
-      :D===0?`<p>Exam day. Good luck. <button class="linkbtn" id="clearDate">Clear date</button></p>`
-      :`<p class="muted">Your exam date (${dayLabel(EXAM.day)}) has passed. <button class="linkbtn" id="clearDate">Clear it</button></p>`;
+      :D===0?`<p>Exam day. Good luck. <button class="linkbtn" id="passYes">I passed</button><button class="linkbtn" id="clearDate">Clear date</button></p>`
+      :"";
     /* The FRN reminder stays until the person says they have one. */
     if(D!=null&&D>0&&prefs.showDate!==false&&!prefs.haveFRN)
       date+=`<p>Have your FRN? You'll need it at the exam. <a href="https://www.fcc.gov/wireless/support/universal-licensing-system-uls-resources/getting-fcc-registration-number-frn/" target="_blank" rel="noopener">Get one from the FCC</a><button class="linkbtn" id="haveFRN">I have one</button></p>`;
@@ -502,7 +522,7 @@ function sashCaption(){
   const parts=[3,2,1].filter(t=>c[t]).map(t=>`${c[t]} ${TIER[t].toLowerCase()}`);
   return parts.length?`${parts.join(", ")} of ${DECKS.length} sections.`:"No badges yet. Bronze comes when every card in a section has been seen once.";
 }
-const exportData=()=>({app:C.exportApp,version:2,...(DEMO?{sample:true}:{}),exported:Date.now(),decks:Object.fromEntries(DECKS.map(d=>[d.id,srsOf(d.id)])),badges:BADGES,examDay:EXAM.day,exams:get("exams",[]),days:DAYS,hooks:HOOKS});
+const exportData=()=>({app:C.exportApp,version:2,...(DEMO?{sample:true}:{}),exported:Date.now(),decks:Object.fromEntries(DECKS.map(d=>[d.id,srsOf(d.id)])),badges:BADGES,examDay:EXAM.day,...(PASSED?{passed:PASSED}:{}),exams:get("exams",[]),days:DAYS,hooks:HOOKS});
 function exportProgress(){
   const data=exportData();
   const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
@@ -524,11 +544,35 @@ $("importFile").onchange=async e=>{
     if(d&&d.decks&&/^hamdrill/.test(d.app)&&d.app!==C.exportApp){toast("That backup is from another exam's drills.");return}
     if(!d||d.app!==C.exportApp||!d.decks)throw 0;
     if(d.sample){toast("That's the demo's sample progress, not a backup of yours.");return}
-    const {decks:n,dropped}=importDecks(d.decks);mergeDays(d.days);mergeBadges(d.badges);mergeHooks(d.hooks);if(Number.isInteger(d.examDay)&&EXAM.day==null&&d.examDay>=dayNum())setExamDay(d.examDay);DECKS.forEach(x=>awardBadges(x,true));
+    const {decks:n,dropped}=importDecks(d.decks);mergeDays(d.days);mergeBadges(d.badges);mergeHooks(d.hooks);if(Number.isInteger(d.examDay)&&EXAM.day==null&&d.examDay>=dayNum())setExamDay(d.examDay);if(validPassed(d.passed)&&!PASSED&&d.passed.day<=dayNum())setPassed(d.passed.day);DECKS.forEach(x=>awardBadges(x,true));
     if(Array.isArray(d.exams)&&!lastExam())put("exams",d.exams.filter(validExam).slice(-10));
     toast(`Imported progress for ${n} ${n===1?"section":"sections"}${dropped?`; ${dropped} damaged ${dropped===1?"record was":"records were"} skipped`:""}.`);route()}
   catch(err){toast("That file isn't a drill progress export.")}
 };
+
+/* ---------- passed ----------
+   The celebration: confetti falling and balloons rising over the page, and the badge tower sending its waves.
+   Each piece carries its own place, colour and timing; with reduced motion they sit still in a band at the top. */
+const PARTY_HUES=["var(--amber)","var(--ok)","var(--silver)","var(--gold)","var(--bad)","var(--bronze)"];
+function partyHtml(){
+  const r=(a,b)=>(a+Math.random()*(b-a)).toFixed(2);
+  const bits=Array.from({length:72},(_,i)=>`<i class="${i%3?"":"dot"}" style="left:${r(0,100)}%;--y:${r(0,92)}%;--spin:${r(-900,900)}deg;background:${PARTY_HUES[i%6]};animation-delay:${r(0,3.5)}s;animation-duration:${r(3.2,6)}s"></i>`).join("");
+  const balloons=Array.from({length:7},(_,i)=>`<svg class="bal" viewBox="0 0 40 112" style="left:${r(i*14,i*14+4)}%;--y:${r(0,38)}%;color:${PARTY_HUES[(i*5+1)%6]};animation-delay:${r(0,4)}s,${r(-3,0)}s;animation-duration:${r(7,11)}s,${r(2.4,3.6)}s"><path class="str" d="M20 47q7 15 0 31t0 31"/><ellipse cx="20" cy="24" rx="18" ry="22"/><path d="M16.5 49 20 44l3.5 5z"/><ellipse class="shine" cx="13" cy="15" rx="4" ry="7"/></svg>`).join("");
+  return `<div class="party" aria-hidden="true">${bits}${balloons}</div>`;
+}
+function celebrate(){
+  $("app").innerHTML=`<div class="won">
+  <button class="back" id="back">&larr; All sections</button>
+  ${partyHtml()}
+  <svg class="beacon" viewBox="6 0 52 70" aria-hidden="true"><use href="#tower"/><use href="#towerx"/><circle class="tip" cx="32" cy="21" r="2.6"/><use class="w w1" href="#arc1"/><use class="w w2" href="#arc2"/><use class="w w3" href="#arc3"/></svg>
+  <h1>Congratulations!</h1>
+  <p class="lead">You passed the ${C.shortName} exam.</p>
+  <p>${C.passed||"Welcome to the air."}</p>
+  <p class="sign">73, and see you on the bands.</p>
+  <div class="actions"><button class="btn" id="wonHome">Back to the drills</button><button class="btn ghost" id="again">More confetti</button></div>
+  </div>`;
+  $("back").onclick=$("wonHome").onclick=goHome;$("again").onclick=celebrate;
+}
 
 /* ---------- study pages ----------
    One source, three views: the primers in data.js feed the Basics-first cards, the explanation panel
@@ -578,7 +622,7 @@ function about(){
   <p class="over">${C.over}</p><h1>How these drills work</h1>
   <p>Drills for the ${C.poolYears} ${C.shortName} question pool, worded as on the exam, with spaced review. ${C.aboutFacts}</p>
   <h2>How review works</h2>
-  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more.</p>
+  <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>

@@ -51,6 +51,8 @@ return {
   exportApp:"hamdrill",exportName:"ham-drill",
   shortName:"Technician",over:"Amateur Radio Service",title:"Technician Class Operator License",studyTitle:"Technician study guide",
   poolYears:"2026-2030",aboutFacts:"FCC license class Technician, exam Element 2, radio service code HA.",
+  /* The line under the congratulations, once the learner says they passed: what happens next. */
+  passed:"The FCC emails you a link to pay the license fee. Your call sign follows, usually within a few days.",
   examQ:35,pass:26,sections:10,idLetter:"T",mathGroups:["T5B","T5C","T5D"],
   figures:{FIGS,FIG_KEY},
   /* Words for the symbol drill and the Symbols study page; an exam without a symbols section leaves this out. */

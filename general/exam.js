@@ -122,6 +122,8 @@ return {
   exportApp:"hamdrill-general",exportName:"ham-general",
   shortName:"General",over:"Amateur Radio Service",title:"General Class Operator License",studyTitle:"General study guide",
   poolYears:"2023-2027",aboutFacts:"FCC license class General, exam Element 3, radio service code HG.",
+  /* The line under the congratulations, once the learner says they passed: what happens next. */
+  passed:"Already licensed? You can use your new bands today. Add /AG after your call sign until the FCC database shows the upgrade.",
   examQ:35,pass:26,sections:10,idLetter:"G",mathGroups:["G5B","G5C"],
   figures:{FIGS,FIG_KEY},
   /* The Bands deck's cheat sheet is drawn here rather than kept as text in data.js; bands is the table it is drawn from. */

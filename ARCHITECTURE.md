@@ -59,6 +59,7 @@ Progress lives in `localStorage` on the device and nowhere else. Every read and 
 | `srs:<deck id>` | One record per card: `{lv, due, last, fail, n, w, ts}` |
 | `badges` | `{<deck id>: {1: day, 2: day, 3: day}}`, the day each rung was first earned |
 | `examDay` | The exam date, or absent |
+| `passed` | `{day}`, the exam's day once the learner says they passed, or absent |
 | `prefs` | `showEst`, `showDate`, `haveFRN` |
 | `exams` | The last ten practice exams: `{day, right, missed:[[deck, id, answer given]], secs, est}` |
 | `days` | `{<day>: {d, n, x}}`: for each day touched, the pool reviews due at its first touch, the distinct items answered (never lowered), and whether a practice exam was finished |
@@ -71,7 +72,7 @@ Records are checked by `validRecord` on import and the first time a deck is read
 
 Days are whole numbers, local days since 1970 (`dayNum`), so "due today" never depends on the hour.
 
-Export writes the same records to a JSON file, with the badges, the exam date, the practice exams and the hooks; import merges records card by card, keeping whichever was answered more recently (`mergeSrs`), and takes the exams only when there are none yet, and a hook only for a question with none.
+Export writes the same records to a JSON file, with the badges, the exam date, the pass, the practice exams and the hooks; import merges records card by card, keeping whichever was answered more recently (`mergeSrs`), and takes the exams only when there are none yet, the pass only when none is recorded, and a hook only for a question with none.
 
 ## Scheduler
 
@@ -88,6 +89,10 @@ Export writes the same records to a JSON file, with the badges, the exam date, t
 
 `days` is the log the home strip reads. A day is met when `x`, or `n >= floor`, with `floor = d >= 1 ? min(10, d) : 10`; the week runs Monday to Sunday (`weekday = (day + 3) % 7`), five met days make it, and `weeksInARow` counts made weeks back from last week, plus this one once made. Days before the log's first entry are neither studied nor days off, but they use up the week's slack. `record`, `saveExam` and home's first visit of a day write the log; with no log at all, the last fourteen days are rebuilt from the records' `last`, at startup (just before the first screen, since a deck saved on the way updates the icon badge) and after an import, each with `d = n`: what was due is unknown, and a day the learner showed up keeps its credit. An entry dated after today is dropped on load.
 
+## Passed
+
+From the day after the exam date (`askPassed`), home shows a card asking whether the exam was passed. Yes (`markPassed`) stores `passed` with the exam's day, clears the exam date and opens `#passed`; Not yet clears the date and opens the date picker. `celebrate` draws the screen: 72 confetti pieces and 7 balloons in a fixed layer that takes no taps, each with its own place, colour and timing, and the badge tower with its three arcs pulsing in turn. The line under the heading is `EXAM_CONFIG.passed`, each exam's next step. With reduced motion nothing moves: the pieces sit in a band behind the tower.
+
 ## Estimate
 
 `estimate` returns a low and a high for the 35-question exam. Each pool section contributes its exam count times a weighted share of its cards: mastered, answered right at least once, missed, or unseen. Two weightings (`EST_W`) give the range; unseen cards count as a guess (0.25) in both. It also names the two sections with the most to gain.
@@ -98,7 +103,7 @@ Export writes the same records to a JSON file, with the badges, the exam date, t
 
 ## Screens
 
-The page is a hash router (`route`): home, a deck's drill (`#t1`), a primer drill (`#t1/p/<key>`), study pages (`#t1/study`, `#study`), `#due`, `#hard`, `#symbols`, a flash-card deck (`#edges`, `#facts`), `#about` (How it works), and the practice exam (`#exam`, `#exam/result`, `#exam/missed`). Each screen function rebuilds `#app` from a template string. In-app moves push history entries carrying their depth, so the phone's Back button retraces them.
+The page is a hash router (`route`): home, a deck's drill (`#t1`), a primer drill (`#t1/p/<key>`), study pages (`#t1/study`, `#study`), `#due`, `#hard`, `#symbols`, a flash-card deck (`#edges`, `#facts`), `#about` (How it works), `#passed` (the celebration, only once `passed` is stored), and the practice exam (`#exam`, `#exam/result`, `#exam/missed`). Each screen function rebuilds `#app` from a template string. In-app moves push history entries carrying their depth, so the phone's Back button retraces them.
 
 In a drill, reviews come first, shuffled; new cards follow grouped by topic in pool order, each topic's primer shown before its first new card. Answer order is shuffled except where an option reads "All these choices are correct". A list drill (`drill({cards})`, used by `#hard` and `#exam/missed`) runs the cards it is given in that order, due or not. A miss comes back four places on as a repeat (`re`), which counts for nothing on the first-try score. The three counter lines are shared (`sessionLine`, `posLine`, `scoreLine`): the session line counts the session's own start pool (`startPool`, set in `start`), so it reads "N due today, M still to get right" and M never exceeds N however the day rolls over; the position counts the list with its repeats; the score counts distinct items. Each group chip in a section drill counts the cards whose last answer was a miss (`lastMissed`: level 0 with `due` still equal to `fail`).
 

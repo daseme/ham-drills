@@ -2,6 +2,10 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 72 (December 4)
+- From the day after your exam date, home asks "Did you pass?". Yes opens a congratulations screen: confetti, balloons, the badge tower sending its waves, and what happens next for that exam. Home then keeps a "You passed" line with a way back to the screen and an Undo. Not yet clears the date, keeps all progress and offers a new date. On exam day itself the line has an "I passed" link.
+- The pass is saved as `passed` and travels in the backup. With reduced motion the confetti and balloons sit still in a band at the top.
+
 ## 71 (November 27)
 - The streak line under the week's dots now says whether this week is counted: "3 weeks in a row before this week." while the week is still open, and "4 weeks in a row including this week." once it is made.
 
