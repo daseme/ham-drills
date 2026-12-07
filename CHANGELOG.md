@@ -2,6 +2,11 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 86 (December 7)
+- One move carries both exams. At the old address, "Move my progress to hamlearn.org" in either exam's drills now takes the other exam's progress along, and says so. At the new address, saying yes brings this exam's progress in at once; the other exam's is there the next time its drills open.
+- Search engines and link previews are pointed at hamlearn.org: every page's canonical address and Open Graph address, and the sitemap. The share image still shows the old address in its picture.
+- docs/moving-to-hamlearn.md has the steps for a learner, Android and iPhone.
+
 ## 85 (December 7)
 - The move to hamlearn.org is open. At the GitHub address, home now offers "Move my progress to hamlearn.org" in each exam's drills; each exam is moved by its own button. Tried on an Android phone for both exams, offline use included.
 - The README gives the new address.

@@ -35,7 +35,7 @@ One shared app, and a folder per exam holding that exam's settings and questions
 | test/screens/ | The screenshot baselines, made only by the CI runner's Chrome: run the workflow by hand with rebaseline on |
 | .github/workflows/check.yml | Runs the pool check, the layout check and the tests on every push and pull request, and shoots the screens and compares them with the baselines |
 
-Every page's head carries a description, a canonical address and Open Graph tags. Those tags and sitemap.xml are the only places the site names its host (https://daseme.github.io/ham-drills/), so a move is a search and replace across the six HTML files and the sitemap; test/front.test.js keeps each canonical's path matching its page.
+Every page's head carries a description, a canonical address and Open Graph tags. Those tags and sitemap.xml name the site's host, https://hamlearn.org/, on both addresses, so search engines treat the GitHub copy as a duplicate of the new one. A page other than a folder's index is named without .html (`/about`), which is where Cloudflare serves it; test/front.test.js keeps each canonical's path matching its page. The picture in icons/og.png still shows the old address; tools/og-image.mjs draws it.
 
 ## Data
 
@@ -79,7 +79,9 @@ Export writes the same records to a JSON file, with the badges, the exam date, t
 
 The same files are served at https://daseme.github.io/ham-drills/ (GitHub Pages) and https://hamlearn.org/ (Cloudflare, from wrangler.jsonc), and a push to main updates both. A browser keeps each address's `localStorage` apart, so progress does not follow by itself. Never set a custom domain in the repository's GitHub Pages settings: the old address would redirect, and the progress stored under it could no longer be reached.
 
-At the old address (`MOVE.from`) home offers the move while `MOVE.open` is true (it has been since version 85); with it false, `?move` in the address still shows it. `moveUrl` puts the export, as base64url, after `#move=` in a link to the same exam at `MOVE.to`; a fragment is never sent to a server. The old address records the day in `moved` and from then on shows a line pointing to the new one. On arrival the app takes the fragment out of the address, checks it is this exam's backup and holds it in `ARRIVING`; home asks, and only "Bring it over" calls `importData`. Since an import merges, a second move or a move onto newer progress loses nothing. An iPhone home-screen icon keeps its own storage apart from Safari's, so a learner there moves by Export progress and Import progress instead.
+At the old address (`MOVE.from`) home offers the move while `MOVE.open` is true (it has been since version 85); with it false, `?move` in the address still shows it. `moveUrl` puts the export, as base64url, after `#move=` in a link to the same exam at `MOVE.to`; a fragment is never sent to a server. The old address records the day in `moved` and from then on shows a line pointing to the new one. On arrival the app takes the fragment out of the address, checks it is this exam's backup and holds it in `ARRIVING`; home asks, and only "Bring it over" calls `importData`. Since an import merges, a second move or a move onto newer progress loses nothing.
+
+One move carries both exams. Each exam.js lists the other exams in `others` (id, namespace, backup name, short name; test/move.test.js keeps them matching). `alsoMoving` packs another exam's stored values as they are, in the shape of a backup, under `also`, and the old address marks that exam `moved` too. On arrival, "Bring it over" stores each such backup under `hammove:<exam id>`, outside any exam's namespace; that exam's own app, which has the decks to check the records against, imports it at its next start (`takeWaiting`) and removes it. An iPhone home-screen icon keeps its own storage apart from Safari's, so a learner there moves by Export progress and Import progress instead.
 
 ## Scheduler
 

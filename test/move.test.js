@@ -110,3 +110,57 @@ test("General's backup carries the Ohm's law page's record",()=>{
   assert.deepEqual(b.run(`JSON.parse(localStorage.getItem("hamgeneral:ohms"))`),ohms);
   assert.ok(!("ohms" in load({exam:"general"}).run("exportData()")));
 });
+
+/* ---------- one move for both exams ---------- */
+const G1={lv:2,due:20795,last:20790,fail:null,n:3,w:0,ts:1795000000000};
+const generalToo={"hamgeneral:srs:g1":JSON.stringify({G1A01:G1,NOPE:G1,G1A02:{lv:"bad"}}),"hamgeneral:hooks":JSON.stringify({G1A01:"my general hook"}),"hamgeneral:set":"10","hamgeneral:ohms":JSON.stringify({stats:{ohmV:{right:1,total:1,recent:[1]}},slips:0})};
+
+test("each exam's others match the other exam's own settings",()=>{
+  for(const [a,b] of [["technician","general"],["general","technician"]]){
+    const o=load({exam:a}).run("C.others"),c=load({exam:b}).run("({id:C.id,ns:C.ns,app:C.exportApp,name:C.shortName})");
+    assert.deepEqual(o,[c],a)}
+});
+
+test("one move carries the other exam's progress, which its own drills take in when next opened",()=>{
+  const a=load({storage:learner("technician",generalToo),host:OLD});
+  a.run(`toast=()=>{};0`);
+  assert.ok(homeHtml(a).includes("Your General progress goes with it."));
+  click(a,"moveGo");
+  const url=a.run("location.href"),hash=url.slice(url.indexOf("#")),t=a.run("dayNum()");
+  assert.equal(a.run(`JSON.parse(localStorage.getItem("hamgeneral:moved"))`),t,"the General drills at the old address know too");
+
+  /* The new address: one browser storage, shared by both exams' apps. */
+  const b=load({host:"hamlearn.org",hash});
+  b.run(`toast=()=>{};0`);
+  assert.ok(homeHtml(b).includes("Your General progress comes too"));
+  assert.equal(b.run(`localStorage.getItem("hammove:general")`),null,"nothing is left waiting before the learner answers");
+  click(b,"moveYes");
+  const waiting=b.run(`localStorage.getItem("hammove:general")`);
+  assert.ok(waiting);
+  assert.ok(!b.keys().some(k=>k.startsWith("hamgeneral:")),"Technician's app writes nothing under General's name");
+
+  const g=load({exam:"general",host:"hamlearn.org",storage:{"hammove:general":waiting}});
+  assert.deepEqual(g.run(`srsOf("g1")`),{G1A01:G1},"good records only");
+  assert.equal(g.run("HOOKS.G1A01"),"my general hook");
+  assert.equal(g.run("MYSET"),10);
+  assert.deepEqual(g.run(`get("ohms",null)`),{stats:{ohmV:{right:1,total:1,recent:[1]}},slips:0});
+  assert.equal(g.run(`localStorage.getItem("hammove:general")`),null,"taken once");
+});
+
+test("a learner of one exam moves nothing extra, and saying no leaves nothing waiting",()=>{
+  const a=load({storage:learner(),host:OLD});
+  assert.ok(!homeHtml(a).includes("goes with it"));
+  assert.ok(!("also" in JSON.parse(Buffer.from(a.run("moveUrl()").split("#move=")[1],"base64url").toString())));
+  const two=load({storage:learner("technician",generalToo),host:OLD}),url=two.run("moveUrl()");
+  const b=load({hash:url.slice(url.indexOf("#"))});b.run(`toast=()=>{};0`);
+  click(b,"moveNo");
+  assert.equal(b.run(`localStorage.getItem("hammove:general")`),null);
+});
+
+test("a waiting backup that is damaged, or another exam's, is dropped without harm",()=>{
+  for(const raw of ["not json",JSON.stringify({app:"hamdrill",decks:{t1:{}}}),JSON.stringify({app:"hamdrill-general"})]){
+    const g=load({exam:"general",storage:{"hammove:general":raw}});
+    assert.equal(g.run(`DECKS.filter(d=>stats(d).seen).length`),0);
+    assert.equal(g.run(`localStorage.getItem("hammove:general")`),null)}
+});
+

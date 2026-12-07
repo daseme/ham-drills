@@ -495,24 +495,47 @@ const MOVE={from:"daseme.github.io",to:"https://hamlearn.org/",open:true};
 const moveOffered=()=>!DEMO&&location.hostname===MOVE.from&&(MOVE.open||new URLSearchParams(location.search).has("move"));
 const pack=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const unpack=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
-const moveUrl=()=>`${MOVE.to}${C.id}/#move=${pack(JSON.stringify(exportData()))}`;
 const movedCards=d=>Object.values(d.decks).reduce((n,x)=>n+(x&&typeof x==="object"?Object.keys(x).length:0),0);
+/* One move carries both exams. This exam's app does not have the other's decks, so it packs the other's stored
+   values as they are, under `also`, in the shape of a backup; EXAMS, from this exam's `others`, gives each other exam's
+   namespace, backup name and short name. On arrival, saying yes leaves the other exam's backup waiting at the new address (WAITING + its
+   id), and that exam's own app imports it, checking every record, the next time it opens. */
+const EXAMS=Object.fromEntries((C.others||[]).map(o=>[o.id,o]));
+const WAITING="hammove:",CARRIED=["badges","examDay","passed","exams","days","hooks","prefs","set","ohms"];
+function rawExport(e){const o={app:e.app,version:2,exported:Date.now(),decks:{}};
+  try{for(const k of Object.keys(localStorage)){if(!k.startsWith(e.ns))continue;
+    const name=k.slice(e.ns.length);let v;try{v=JSON.parse(localStorage.getItem(k))}catch(x){continue}
+    if(v==null)continue;if(name.startsWith("srs:"))o.decks[name.slice(4)]=v;else if(CARRIED.includes(name))o[name]=v}}catch(x){}
+  return o}
+const otherExams=()=>Object.keys(EXAMS);
+function alsoMoving(){const also={};for(const id of otherExams()){const r=rawExport(EXAMS[id]);if(movedCards(r))also[id]=r}return also}
+/* The other exams' backups in an arriving move, only those well enough formed to hand on. */
+const alsoArriving=d=>otherExams().filter(id=>{const x=d.also&&typeof d.also==="object"&&d.also[id];return x&&typeof x==="object"&&x.app===EXAMS[id].app&&x.decks&&typeof x.decks==="object"&&!x.sample&&movedCards(x)>0});
+const examNames=ids=>ids.map(id=>EXAMS[id].name).join(" and ");
+function moveUrl(){const d=exportData(),also=alsoMoving();if(Object.keys(also).length)d.also=also;return `${MOVE.to}${C.id}/#move=${pack(JSON.stringify(d))}`}
+function takeWaiting(){if(DEMO)return;let raw;
+  try{raw=localStorage.getItem(WAITING+C.id);if(raw==null)return;localStorage.removeItem(WAITING+C.id)}catch(e){return}
+  try{if(!importData(JSON.parse(raw)).startsWith("That"))toast("Your progress from the old address was brought over.")}catch(e){}}
 function moveBlock(){
-  if(ARRIVING){const n=movedCards(ARRIVING);
+  if(ARRIVING){const n=movedCards(ARRIVING),more=alsoArriving(ARRIVING);
     return `<div class="ask" role="group" aria-labelledby="moveQ"><p id="moveQ"><b>Bring your progress here?</b></p>
-  <p>You came from the drills' old address with progress on ${n} ${n===1?"card":"cards"}. ${DECKS.some(d=>stats(d).seen)?"It will be merged with what is already here, keeping the more recent answer for each card.":"Everything will be as you left it."}</p>
+  <p>You came from the drills' old address with progress on ${n} ${n===1?"card":"cards"}. ${DECKS.some(d=>stats(d).seen)?"It will be merged with what is already here, keeping the more recent answer for each card.":"Everything will be as you left it."}${more.length?` Your ${examNames(more)} progress comes too, and will be in the ${examNames(more)} drills here.`:""}</p>
   <div class="actions"><button class="btn" id="moveYes">Bring it over</button><button class="btn ghost" id="moveNo">Not now</button></div></div>`}
   if(!moveOffered())return "";
-  const host=esc(new URL(MOVE.to).host),there=`${MOVE.to}${C.id}/`,sent=get("moved",null);
+  const host=esc(new URL(MOVE.to).host),there=`${MOVE.to}${C.id}/`,sent=get("moved",null),more=Object.keys(alsoMoving());
   if(!DECKS.some(d=>stats(d).seen))return `<p class="reach">These drills have a new address: <a href="${there}">${host}</a>.</p>`;
   return sent!=null?`<p class="reach">Your progress went to <a href="${there}">${host}</a>${Number.isInteger(sent)?` on ${dayLabel(sent)}`:""}. Study there from now on. If you have answered more here since, <button class="linkbtn" id="moveGo">move those too</button>.</p>`
     :`<div class="ask kind"><p><b>These drills have a new address: ${host}.</b></p>
-  <p>Your progress is kept on this device for this address only, so it has to be carried over. Nothing is removed from here.</p>
+  <p>Your progress is kept on this device for this address only, so it has to be carried over. ${more.length?`Your ${examNames(more)} progress goes with it. `:""}Nothing is removed from here.</p>
   <div class="actions"><button class="btn" id="moveGo">Move my progress to ${host}</button></div></div>`;
 }
 function moveWire(){
-  if($("moveGo"))$("moveGo").onclick=()=>{const u=moveUrl();put("moved",dayNum());location.href=u};
-  if($("moveYes"))$("moveYes").onclick=()=>{const d=ARRIVING;ARRIVING=null;let msg;try{msg=importData(d)}catch(e){msg="That link didn't carry a drill progress export."}toast(msg.replace(/^Imported progress/,"Brought over progress"));home()};
+  if($("moveGo"))$("moveGo").onclick=()=>{const u=moveUrl(),t=dayNum();put("moved",t);
+    for(const id in alsoMoving())try{localStorage.setItem(EXAMS[id].ns+"moved",JSON.stringify(t))}catch(e){}
+    location.href=u};
+  if($("moveYes"))$("moveYes").onclick=()=>{const d=ARRIVING,more=alsoArriving(d);ARRIVING=null;let msg;try{msg=importData(d)}catch(e){msg="That link didn't carry a drill progress export."}
+    if(!msg.startsWith("That"))for(const id of more)try{localStorage.setItem(WAITING+id,JSON.stringify(d.also[id]))}catch(e){}
+    toast(msg.replace(/^Imported progress/,"Brought over progress"));home()};
   if($("moveNo"))$("moveNo").onclick=()=>{ARRIVING=null;toast("Nothing was brought over. The old address still has it.");home()};
 }
 /* Arriving by a move link: take the backup out of the address at once, so it is not kept in history or a bookmark,
@@ -1190,6 +1213,7 @@ function loadExplain(then){
   if(then)setTimeout(go,4000);
 }
 
+takeWaiting();
 backfillDays();
 route();
 /* The worker's precache (every file again, bypassing the HTTP cache) waits for the explanations, so on a first visit

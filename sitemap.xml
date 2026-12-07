@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://daseme.github.io/ham-drills/</loc></url>
-  <url><loc>https://daseme.github.io/ham-drills/technician/</loc></url>
-  <url><loc>https://daseme.github.io/ham-drills/general/</loc></url>
-  <url><loc>https://daseme.github.io/ham-drills/general/ohms-law-drill.html</loc></url>
-  <url><loc>https://daseme.github.io/ham-drills/about.html</loc></url>
-  <url><loc>https://daseme.github.io/ham-drills/resources.html</loc></url>
+  <url><loc>https://hamlearn.org/</loc></url>
+  <url><loc>https://hamlearn.org/technician/</loc></url>
+  <url><loc>https://hamlearn.org/general/</loc></url>
+  <url><loc>https://hamlearn.org/general/ohms-law-drill</loc></url>
+  <url><loc>https://hamlearn.org/about</loc></url>
+  <url><loc>https://hamlearn.org/resources</loc></url>
 </urlset>

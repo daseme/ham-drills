@@ -120,6 +120,8 @@ const FIG_KEY={"G7-1":"1 field effect transistor, 2 NPN junction transistor, 5 Z
 return {
   id:"general",ns:"hamgeneral:",demoNs:null,cachePrefix:"hamdrills-general-v",
   exportApp:"hamdrill-general",exportName:"ham-general",
+  /* The other exams' drills on this site, as their own exam.js names them: a move to the new address carries their progress too. */
+  others:[{id:"technician",ns:"hamdrill:",app:"hamdrill",name:"Technician"}],
   shortName:"General",over:"Amateur Radio Service",title:"General Class Operator License",studyTitle:"General study guide",
   poolYears:"2023-2027",aboutFacts:"FCC license class General, exam Element 3, radio service code HG.",
   /* Home's line on exam day. From the ARRL VEC's "What to Bring to an Exam Session", read December 2026. */

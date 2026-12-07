@@ -1,5 +1,7 @@
 # Moving the Technician drills: checking an iPhone
 
+This is the earlier move, between two GitHub addresses. For the move to hamlearn.org, see [moving-to-hamlearn.md](moving-to-hamlearn.md).
+
 The Technician drills moved from `daseme.github.io/ham-technicians-drills/` to `daseme.github.io/ham-drills/technician/`. The old address forwards to the new one. Progress is never deleted by the move.
 
 ## Before the move
