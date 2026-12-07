@@ -2,6 +2,12 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 84 (December 7)
+- The drills are getting a second address, hamlearn.org, served by Cloudflare from this same repository (wrangler.jsonc, .assetsignore). The GitHub address keeps working, and progress stays where it is until a learner moves it.
+- A move link carries progress from the old address to the new one. The old address shows "Move my progress to hamlearn.org"; the new one asks "Bring your progress here?" before merging it in, keeping the more recent answer for each card. Nothing is removed from the old address. The offer is switched off (`MOVE.open` in app.js) until the new address is checked; adding `?move` to the old address shows it for a trial.
+- A backup now carries the settings too: whether the estimate and the exam date show, the FRN tick, the set size home is built around, and for General the Ohm's law drill's tallies. A device that already has its own keeps them.
+- Offline copies are stored correctly on a host that redirects addresses ending in .html, as Cloudflare does. Without this, General's Ohm's law drill would not open from an installed copy at the new address.
+
 ## 83 (December 7)
 - The day of the exam counts as a studied day once you say how it went, passed or not, so it never shows as a day off.
 - The day before the exam, home leads with "Exam tomorrow" in place of the due count, "review all 300" becomes "review everything due", the section counts are small and grey, and the line about 20 a day not reaching every new question is gone.

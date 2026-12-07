@@ -423,7 +423,15 @@ const deckBadge=(d,size,full)=>{const e=tierEarned(d);return badgeSvg(e,size,{la
 /* Due today resets to on each time a deck opens, so one practice run never leaks into the next review. */
 const prefs=Object.assign({showEst:true,showDate:false,haveFRN:false},get("prefs",{}));prefs.dueOnly=true;
 ["shuffleQ","shuffleA","basics"].forEach(k=>delete prefs[k]);
-const savePrefs=()=>{const {dueOnly,...keep}=prefs;put("prefs",keep)};
+const keptPrefs=()=>{const {dueOnly,...keep}=prefs;return keep};
+const savePrefs=()=>put("prefs",keptPrefs());
+/* A backup's settings are taken only by a device that has stored none of its own: the three switches, the set size
+   home is built around, and the Ohm's law page's own record (General's), which that page checks when it reads it. */
+function mergeSettings(d){
+  if(d.prefs&&typeof d.prefs==="object"&&get("prefs",null)==null){for(const k of ["showEst","showDate","haveFRN"])if(typeof d.prefs[k]==="boolean")prefs[k]=d.prefs[k];savePrefs()}
+  if((d.set===QUICK||d.set===SHORT)&&get("set",null)==null){MYSET=d.set;put("set",MYSET)}
+  if(d.ohms&&typeof d.ohms==="object"&&!Array.isArray(d.ohms)&&d.ohms.stats&&typeof d.ohms.stats==="object"&&get("ohms",null)==null&&JSON.stringify(d.ohms).length<20000)put("ohms",{stats:d.ohms.stats,slips:+d.ohms.slips||0});
+}
 
 /* In-app moves push a history entry carrying its depth from home, so the phone's Back button retraces them and
    "All sections" returns by going back, not by stacking a new home entry on top. */
@@ -476,6 +484,44 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
+/* ---------- moving to the new address ---------- */
+/* The drills are moving from daseme.github.io/ham-drills/ to hamlearn.org. Both addresses serve the same files, but
+   a browser keeps each address's progress apart, so the old one offers to carry it across: the backup rides in the
+   link after the #, which is never sent to a server, and the new address asks before merging it in, as an import
+   would. Merging keeps the more recent answer card by card, so a second move, or a move onto progress already made
+   at the new address, loses nothing. The offer shows at the old address once `open` is true; before that, adding
+   ?move to the old address shows it, for trying the move before learners see it. */
+const MOVE={from:"daseme.github.io",to:"https://hamlearn.org/",open:false};
+const moveOffered=()=>!DEMO&&location.hostname===MOVE.from&&(MOVE.open||new URLSearchParams(location.search).has("move"));
+const pack=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unpack=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+const moveUrl=()=>`${MOVE.to}${C.id}/#move=${pack(JSON.stringify(exportData()))}`;
+const movedCards=d=>Object.values(d.decks).reduce((n,x)=>n+(x&&typeof x==="object"?Object.keys(x).length:0),0);
+function moveBlock(){
+  if(ARRIVING){const n=movedCards(ARRIVING);
+    return `<div class="ask" role="group" aria-labelledby="moveQ"><p id="moveQ"><b>Bring your progress here?</b></p>
+  <p>You came from the drills' old address with progress on ${n} ${n===1?"card":"cards"}. ${DECKS.some(d=>stats(d).seen)?"It will be merged with what is already here, keeping the more recent answer for each card.":"Everything will be as you left it."}</p>
+  <div class="actions"><button class="btn" id="moveYes">Bring it over</button><button class="btn ghost" id="moveNo">Not now</button></div></div>`}
+  if(!moveOffered())return "";
+  const host=esc(new URL(MOVE.to).host),there=`${MOVE.to}${C.id}/`,sent=get("moved",null);
+  if(!DECKS.some(d=>stats(d).seen))return `<p class="reach">These drills have a new address: <a href="${there}">${host}</a>.</p>`;
+  return sent!=null?`<p class="reach">Your progress went to <a href="${there}">${host}</a>${Number.isInteger(sent)?` on ${dayLabel(sent)}`:""}. Study there from now on. If you have answered more here since, <button class="linkbtn" id="moveGo">move those too</button>.</p>`
+    :`<div class="ask kind"><p><b>These drills have a new address: ${host}.</b></p>
+  <p>Your progress is kept on this device for this address only, so it has to be carried over. Nothing is removed from here.</p>
+  <div class="actions"><button class="btn" id="moveGo">Move my progress to ${host}</button></div></div>`;
+}
+function moveWire(){
+  if($("moveGo"))$("moveGo").onclick=()=>{const u=moveUrl();put("moved",dayNum());location.href=u};
+  if($("moveYes"))$("moveYes").onclick=()=>{const d=ARRIVING;ARRIVING=null;let msg;try{msg=importData(d)}catch(e){msg="That link didn't carry a drill progress export."}toast(msg.replace(/^Imported progress/,"Brought over progress"));home()};
+  if($("moveNo"))$("moveNo").onclick=()=>{ARRIVING=null;toast("Nothing was brought over. The old address still has it.");home()};
+}
+/* Arriving by a move link: take the backup out of the address at once, so it is not kept in history or a bookmark,
+   and hold it until the learner says yes on home. */
+let ARRIVING=null;
+{const m=location.hash.match(/^#move=([\w-]+)$/);
+  if(m){history.replaceState(null,"",location.pathname+location.search);
+    if(!DEMO)try{const d=JSON.parse(unpack(m[1]));if(d&&d.app===C.exportApp&&d.decks&&typeof d.decks==="object"&&!d.sample)ARRIVING=d}catch(e){}
+    if(!ARRIVING&&!DEMO)toast("That move link was incomplete, so nothing was brought over. Try again from the old address, or use Export progress there and Import progress here.")}}
 /* Opened straight at a screen (a bookmark, say): put home beneath it, so Back lands on home rather than closing the app. */
 if(location.hash&&history.state==null){const h=location.hash;history.replaceState(null,"",location.pathname+location.search);history.pushState({d:1},"",h)}
 let lastDay=dayNum();
@@ -523,6 +569,7 @@ function home(){
   app.innerHTML=`
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
+  ${moveBlock()}
   ${askBlock()}
   ${sitting?`<div class="today word"><b>Exam day</b><span>Good luck.</span></div>`:eve?`<div class="today word"><b>Exam tomorrow</b></div>`:""}
   ${poolSeen?`${xd||eve||rested?"":`<div class="today">${big?`<b>${L}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
@@ -541,7 +588,7 @@ function home(){
     <p class="links"><button class="linkbtn" id="exp">${DEMO?"Export sample":"Export progress"}</button>${DEMO?"":`<button class="linkbtn" id="imp">Import progress</button>`}<a href="../">Ham drills</a><a href="#study">Study guide</a><a href="#about">How it works</a>${C.demo&&!DEMO&&DECKS.every(d=>!stats(d).seen)?`<a href="?demo">See it with sample progress</a>`:""}<span>Version ${APP_VERSION}${DEMO?", demo":""}</span></p>
   </div>`;
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
-  $("exp").onclick=exportProgress;if($("imp"))$("imp").onclick=()=>$("importFile").click();
+  moveWire();$("exp").onclick=exportProgress;if($("imp"))$("imp").onclick=()=>$("importFile").click();
   if($("setDate"))$("setDate").onclick=()=>{prefs.showDate=true;savePrefs();home()};
   if($("changeDate"))$("changeDate").onclick=()=>{editingDate=true;home()};
   if($("cancelDate"))$("cancelDate").onclick=()=>{if(editingDate)editingDate=false;else{prefs.showDate=false;savePrefs()}home()};
@@ -620,7 +667,7 @@ function sashCaption(){
   const parts=[3,2,1].filter(t=>c[t]).map(t=>`${c[t]} ${TIER[t].toLowerCase()}`);
   return parts.length?`${parts.join(", ")} of ${DECKS.length} sections.`:"No badges yet. Bronze comes when every card in a section has been seen once.";
 }
-const exportData=()=>({app:C.exportApp,version:2,...(DEMO?{sample:true}:{}),exported:Date.now(),decks:Object.fromEntries(DECKS.map(d=>[d.id,srsOf(d.id)])),badges:BADGES,examDay:EXAM.day,...(PASSED?{passed:PASSED}:{}),exams:get("exams",[]),days:DAYS,hooks:HOOKS});
+const exportData=()=>({app:C.exportApp,version:2,...(DEMO?{sample:true}:{}),exported:Date.now(),decks:Object.fromEntries(DECKS.map(d=>[d.id,srsOf(d.id)])),badges:BADGES,examDay:EXAM.day,...(PASSED?{passed:PASSED}:{}),exams:get("exams",[]),days:DAYS,hooks:HOOKS,prefs:keptPrefs(),set:MYSET,...(get("ohms",null)?{ohms:get("ohms",null)}:{})});
 function exportProgress(){
   const data=exportData();
   const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
@@ -636,17 +683,24 @@ function exportProgress(){
     return}
   download();
 }
+/* Merges a backup into this device's progress and returns the line to show. Throws on anything that is not this
+   exam's backup; a line starting "That" is a refusal. The file import and the move link both end here. */
+function importData(d){
+  if(d&&d.decks&&/^hamdrill/.test(d.app)&&d.app!==C.exportApp)return "That backup is from another exam's drills.";
+  if(!d||d.app!==C.exportApp||!d.decks)throw 0;
+  if(d.sample)return "That's the demo's sample progress, not a backup of yours.";
+  const {decks:n,dropped}=importDecks(d.decks);mergeDays(d.days);mergeBadges(d.badges);mergeHooks(d.hooks);if(Number.isInteger(d.examDay)&&EXAM.day==null&&d.examDay>=dayNum())setExamDay(d.examDay);if(validPassed(d.passed)&&!PASSED&&d.passed.day<=dayNum())setPassed(d.passed.day);DECKS.forEach(x=>awardBadges(x,true));
+  if(Array.isArray(d.exams)&&!lastExam())put("exams",d.exams.filter(validExam).slice(-10));
+  mergeSettings(d);
+  return `Imported progress for ${n} ${n===1?"section":"sections"}${dropped?`; ${dropped} damaged ${dropped===1?"record was":"records were"} skipped`:""}.`;
+}
 $("importFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const d=JSON.parse(await f.text());
-    if(d&&d.decks&&/^hamdrill/.test(d.app)&&d.app!==C.exportApp){toast("That backup is from another exam's drills.");return}
-    if(!d||d.app!==C.exportApp||!d.decks)throw 0;
-    if(d.sample){toast("That's the demo's sample progress, not a backup of yours.");return}
-    const {decks:n,dropped}=importDecks(d.decks);mergeDays(d.days);mergeBadges(d.badges);mergeHooks(d.hooks);if(Number.isInteger(d.examDay)&&EXAM.day==null&&d.examDay>=dayNum())setExamDay(d.examDay);if(validPassed(d.passed)&&!PASSED&&d.passed.day<=dayNum())setPassed(d.passed.day);DECKS.forEach(x=>awardBadges(x,true));
-    if(Array.isArray(d.exams)&&!lastExam())put("exams",d.exams.filter(validExam).slice(-10));
-    toast(`Imported progress for ${n} ${n===1?"section":"sections"}${dropped?`; ${dropped} damaged ${dropped===1?"record was":"records were"} skipped`:""}.`);route()}
+  try{const msg=importData(JSON.parse(await f.text()));toast(msg);if(!msg.startsWith("That"))route()}
   catch(err){toast("That file isn't a drill progress export.")}
 };
+
+
 
 /* ---------- passed ----------
    The celebration: confetti falling and balloons rising over the page, and the badge tower sending its waves.

@@ -1,0 +1,9 @@
+// Cloudflare serves this repository as it stands at https://hamlearn.org/, beside GitHub Pages at
+// https://daseme.github.io/ham-drills/. There is no build step and no script: every file not named in
+// .assetsignore is a static asset. GitHub Pages ignores this file.
+{
+  "name": "hamlearn",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" },
+  "routes": [{ "pattern": "hamlearn.org", "custom_domain": true }]
+}

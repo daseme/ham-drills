@@ -81,3 +81,31 @@ test("the worker answers only from its own cache, never another exam's older cop
   assert.equal(await res,"current technician copy");
   assert.deepEqual(opened,["hamdrills-technician-v"+v]);
 });
+
+/* Cloudflare answers ohms-law-drill.html by redirecting to the address without .html; a browser will not open a page
+   from a stored redirect, so the worker stores a plain copy under the name it asked for. */
+test("precaching stores a redirected file as a plain response, and fails on a missing one",async()=>{
+  const run=async respond=>{
+    const dir=path.join(ROOT,"general"),on={},put={};
+    class Response{constructor(body,init){Object.assign(this,init,{body,redirected:false,rebuilt:true})}}
+    const ctx={Promise,TypeError,Response,Request:class{constructor(u,o){this.url=u;this.cache=o&&o.cache}},
+      fetch:async q=>{assert.equal(q.cache,"reload");return respond(q.url)},
+      self:{addEventListener:(t,f)=>on[t]=f,skipWaiting(){ctx.skipped=true},clients:{claim:async()=>{}}},
+      caches:{open:async()=>({put:async(k,r)=>{put[k]=r}})},
+      importScripts:(...fs_)=>fs_.forEach(f=>vm.runInContext(globals(fs.readFileSync(path.join(dir,f),"utf8")),ctx))};
+    ctx.self.caches=ctx.caches;vm.createContext(ctx);
+    vm.runInContext(globals(fs.readFileSync(path.join(dir,"sw.js"),"utf8")),ctx);
+    let p;on.install({waitUntil:x=>p=x});await p;
+    return {put,files:ctx.FILES,skipped:ctx.skipped};
+  };
+  const res=u=>({ok:true,status:200,statusText:"OK",headers:{u},redirected:u.endsWith(".html"),blob:async()=>"body of "+u});
+  const {put,files,skipped}=await run(res);
+  assert.deepEqual(Object.keys(put).sort(),[...files].sort());
+  assert.ok(skipped);
+  for(const f of files){const r=put[f];
+    assert.equal(r.redirected,false,f);
+    if(f.endsWith(".html")){assert.ok(r.rebuilt,f);assert.equal(r.body,"body of "+f);assert.equal(r.status,200)}
+    else assert.ok(!r.rebuilt,f)}
+  assert.ok(files.includes("ohms-law-drill.html"));
+  await assert.rejects(run(u=>u==="data.js"?{ok:false,status:404}:res(u)),/data\.js/);
+});

@@ -20,6 +20,7 @@ One shared app, and a folder per exam holding that exam's settings and questions
 | general/ | The same files for General: its own exam.js (storage `hamgeneral:`, cache `hamdrills-general-v`, figure G7-1, the band chart, no demo) and data.js (G1 to G0, Math, Bands, Edges and Facts, 423 pool questions) |
 | forward/ | The content of the daseme/ham-technicians-drills repository: the old address forwards here, and its last service worker retires the old offline copy |
 | general/ohms-law-drill.html | A standalone Ohm's law and power drill: generated problems, worked solutions, its own tallies in `hamgeneral:ohms`; linked from the Math deck through `EXAM_CONFIG.extras` and precached through `self.EXAM_FILES` in general/sw.js |
+| wrangler.jsonc, .assetsignore | Cloudflare's settings for serving the repository at hamlearn.org, and the list of what it leaves out (tests, tools, docs); GitHub Pages ignores both |
 | version.js | `APP_VERSION`, the one version number for the repo; read by the footers and the service workers |
 | icons/, fonts/ | Shared icons and bundled typefaces; icons/og.png is the 1200 by 630 share image every page's Open Graph tags name, not precached |
 | pools/ | A snapshot of each exam's official pool, parsed from the NCVEC .docx with its source recorded (file, SHA-256, link, the page's file list); one question per line |
@@ -72,7 +73,13 @@ Records are checked by `validRecord` on import and the first time a deck is read
 
 Days are whole numbers, local days since 1970 (`dayNum`), so "due today" never depends on the hour.
 
-Export writes the same records to a JSON file, with the badges, the exam date, the pass, the practice exams and the hooks; import merges records card by card, keeping whichever was answered more recently (`mergeSrs`), and takes the exams only when there are none yet, the pass only when none is recorded, and a hook only for a question with none.
+Export writes the same records to a JSON file, with the badges, the exam date, the pass, the practice exams and the hooks; import merges records card by card, keeping whichever was answered more recently (`mergeSrs`), and takes the exams only when there are none yet, the pass only when none is recorded, and a hook only for a question with none. The file also carries the settings (`prefs`, `set`, and General's `ohms`), which `mergeSettings` gives only to a device that has stored none of its own. `importData` does all of this, for a file and for a move link alike.
+
+### Two addresses
+
+The same files are served at https://daseme.github.io/ham-drills/ (GitHub Pages) and https://hamlearn.org/ (Cloudflare, from wrangler.jsonc), and a push to main updates both. A browser keeps each address's `localStorage` apart, so progress does not follow by itself. Never set a custom domain in the repository's GitHub Pages settings: the old address would redirect, and the progress stored under it could no longer be reached.
+
+At the old address (`MOVE.from`) home offers the move once `MOVE.open` is true, or with `?move` in the address before that. `moveUrl` puts the export, as base64url, after `#move=` in a link to the same exam at `MOVE.to`; a fragment is never sent to a server. The old address records the day in `moved` and from then on shows a line pointing to the new one. On arrival the app takes the fragment out of the address, checks it is this exam's backup and holds it in `ARRIVING`; home asks, and only "Bring it over" calls `importData`. Since an import merges, a second move or a move onto newer progress loses nothing. An iPhone home-screen icon keeps its own storage apart from Safari's, so a learner there moves by Export progress and Import progress instead.
 
 ## Scheduler
 
@@ -137,7 +144,7 @@ At two stopping points a section drill names where to go next (`moveOn`): the fi
 
 ## Offline and releases
 
-Each exam's sw.js sets its cache name (`hamdrills-technician-v`) and imports app/sw-core.js, which precaches the exam's files and the shared ones under `<name><APP_VERSION>` and answers every request from cache (`ignoreSearch`, so `?demo` works offline). On activation it deletes only its own older caches: every site on daseme.github.io shares one origin, and so one set of caches and one localStorage. The old address's `hamdrill-v*` caches are left to the old address.
+Each exam's sw.js sets its cache name (`hamdrills-technician-v`) and imports app/sw-core.js, which precaches the exam's files and the shared ones under `<name><APP_VERSION>` and answers every request from cache (`ignoreSearch`, so `?demo` works offline). On activation it deletes only its own older caches: every site on daseme.github.io shares one origin, and so one set of caches and one localStorage. The old address's `hamdrill-v*` caches are left to the old address. Cloudflare redirects an address ending in .html to the one without; a browser will not open a page from a stored redirect, so `precache` stores a redirected response as a plain copy under the name the app asks for.
 
 To release, change files and raise `APP_VERSION` in version.js. The new service worker installs, takes over, and the page reloads at the next safe moment (on home, or when the app goes to the background), with a toast naming the version.
 

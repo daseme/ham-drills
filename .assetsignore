@@ -1,0 +1,15 @@
+# What Cloudflare leaves out when it publishes the repository to hamlearn.org (same format as .gitignore).
+.git
+.github
+.gitattributes
+.gitignore
+.assetsignore
+.wrangler
+wrangler.jsonc
+node_modules
+private
+test
+tools
+docs
+forward
+*.md
