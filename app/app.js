@@ -489,9 +489,9 @@ window.addEventListener("hashchange",route);
    a browser keeps each address's progress apart, so the old one offers to carry it across: the backup rides in the
    link after the #, which is never sent to a server, and the new address asks before merging it in, as an import
    would. Merging keeps the more recent answer card by card, so a second move, or a move onto progress already made
-   at the new address, loses nothing. The offer shows at the old address once `open` is true; before that, adding
-   ?move to the old address shows it, for trying the move before learners see it. */
-const MOVE={from:"daseme.github.io",to:"https://hamlearn.org/",open:false};
+   at the new address, loses nothing. The offer shows at the old address while `open` is true; with it false, adding
+   ?move to the old address still shows it, as it did for the trial before learners saw it. */
+const MOVE={from:"daseme.github.io",to:"https://hamlearn.org/",open:true};
 const moveOffered=()=>!DEMO&&location.hostname===MOVE.from&&(MOVE.open||new URLSearchParams(location.search).has("move"));
 const pack=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const unpack=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));

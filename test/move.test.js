@@ -17,10 +17,13 @@ const stored=a=>Object.fromEntries(a.keys().sort().map(k=>[k,a.run(`JSON.parse(l
 const click=(a,id)=>a.run(`$(${JSON.stringify(id)}).onclick();0`);
 const homeHtml=a=>a.run(`$("app").innerHTML`);
 
-test("the offer waits until the move is opened, and shows only at the old address",()=>{
+test("the offer shows only at the old address, and only while the move is open",()=>{
   const s=learner();
-  assert.ok(!homeHtml(load({storage:s,host:OLD})).includes("hamlearn.org"));
-  assert.ok(homeHtml(load({storage:s,host:OLD,search:"?move"})).includes("Move my progress to hamlearn.org"));
+  const shut=load({storage:s,host:OLD});shut.run("MOVE.open=false;home();0");
+  assert.ok(!homeHtml(shut).includes("hamlearn.org"));
+  assert.ok(homeHtml(load({storage:s,host:OLD})).includes("Move my progress to hamlearn.org"));
+  const trial=load({storage:s,host:OLD,search:"?move"});trial.run("MOVE.open=false;home();0");
+  assert.ok(homeHtml(trial).includes("Move my progress to hamlearn.org"));
   const a=load({storage:s,host:OLD});a.run("MOVE.open=true;home();0");
   assert.ok(homeHtml(a).includes("Move my progress to hamlearn.org"));
   const b=load({storage:s,host:"hamlearn.org"});b.run("MOVE.open=true;home();0");

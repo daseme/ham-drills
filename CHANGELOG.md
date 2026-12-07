@@ -2,6 +2,10 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 85 (December 7)
+- The move to hamlearn.org is open. At the GitHub address, home now offers "Move my progress to hamlearn.org" in each exam's drills; each exam is moved by its own button. Tried on an Android phone for both exams, offline use included.
+- The README gives the new address.
+
 ## 84 (December 7)
 - The drills are getting a second address, hamlearn.org, served by Cloudflare from this same repository (wrangler.jsonc, .assetsignore). The GitHub address keeps working, and progress stays where it is until a learner moves it.
 - A move link carries progress from the old address to the new one. The old address shows "Move my progress to hamlearn.org"; the new one asks "Bring your progress here?" before merging it in, keeping the more recent answer for each card. Nothing is removed from the old address. The offer is switched off (`MOVE.open` in app.js) until the new address is checked; adding `?move` to the old address shows it for a trial.

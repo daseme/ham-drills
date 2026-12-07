@@ -13,15 +13,15 @@ Set an exam date and nothing is scheduled past it; in the last week every card c
 
 It is one web page with no framework and no server. It installs to a phone's home screen, works with no signal, and keeps progress on the phone.
 
-**Try it with sample progress:** https://daseme.github.io/ham-drills/technician/?demo
+**Try it with sample progress:** https://hamlearn.org/technician/?demo
 
-**Use it for real:** https://daseme.github.io/ham-drills/ (Technician and General)
+**Use it for real:** https://hamlearn.org/ (Technician and General). The earlier address, https://daseme.github.io/ham-drills/, still works and offers to move your progress across.
 
 ## Running it
 
 Open technician/index.html in a browser. That runs everything except offline install, which needs the page served: run `python -m http.server 8000` in this folder and browse to http://localhost:8000/technician/.
 
-To host it, put the files on any static host with HTTPS; GitHub Pages serves this repo. On Android, open the address in Chrome and choose Add to Home screen. On an iPhone, use Safari, Share, Add to Home Screen, and open it from that icon: Safari clears data for ordinary websites after a week without a visit.
+To host it, put the files on any static host with HTTPS; GitHub Pages and Cloudflare both serve this repo. On Android, open the address in Chrome and choose Add to Home screen. On an iPhone, use Safari, Share, Add to Home Screen, and open it from that icon: Safari clears data for ordinary websites after a week without a visit.
 
 ## Releasing
 
