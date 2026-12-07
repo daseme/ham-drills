@@ -186,3 +186,18 @@ test("home says Today's in whenever the day is met, whatever is still due",()=>{
   assert.equal(A.run("todayMet()"),true);
   assert.match(html(A),/<div class="today"><b>2<\/b><span>questions due today<\/span><\/div>\s*<p class="reach">Today's in\. /);
 });
+
+test("with more due than the set holds, a quarter of it is the cards unseen the longest, whatever their level",()=>{
+  const r=deck("t1",{lv:1,due:T,last:T-1},40);
+  const old=IDS.t1.slice(30,36);
+  old.forEach((k,j)=>r[k]=rec({lv:4,due:T-1,last:T-40+j,n:5}));
+  const A=app({t1:r});
+  const got=ids(A);
+  assert.equal(got.length,20);
+  assert.deepEqual(got.slice(15),old.slice(0,5),"the five seen longest ago, oldest first");
+  assert.ok(got.slice(0,15).every(k=>!old.includes(k)),"the rest is still the weakest");
+  assert.deepEqual(A.run("quickSet(10).reviews.map(x=>x.q[0])").slice(7),old.slice(0,3),"3 of 10");
+  /* No more due than the set holds: everything due is in it anyway. */
+  const few=deck("t1",{lv:1,due:T,last:T-1},12);
+  assert.equal(app({t1:few}).run("quickSet().reviews.length"),12);
+});

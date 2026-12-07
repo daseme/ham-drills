@@ -26,6 +26,7 @@ h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font
 .today{display:flex;align-items:baseline;gap:12px;margin:6px 0 4px}
 .today b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:72px;line-height:.9;color:var(--amber)}
 .today span{font-size:17px}
+.today.word b{font-size:52px;line-height:1}
 .reach{color:var(--muted);font-size:15px;margin:0 0 14px}
 .plan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px}
 .actions+.plan{margin-top:16px}

@@ -18,9 +18,18 @@ test("home asks only once the exam date is behind",()=>{
   }
 });
 
-test("exam day itself offers I passed without asking",()=>{
+test("exam day itself wishes luck and asks only when told the exam is done",()=>{
   const a=at(T);a.run("home()");
-  assert.match(html(a),/Exam day\. Good luck\. <button class="linkbtn" id="passYes">I passed<\/button>/);
+  assert.match(html(a),/<div class="today word"><b>Exam day<\/b><span>Good luck\.<\/span><\/div>/);
+  assert.ok(!html(a).includes("Did you pass?"));
+  a.run("$('howWent').onclick()");
+  assert.match(html(a),/Your exam is today\. <b>Did you pass\?<\/b>/);
+  assert.match(html(a),/id="passNo"/);
+  a.run("$('askClose').onclick()");
+  assert.ok(!html(a).includes("Did you pass?"));
+  assert.equal(a.run("EXAM.day"),T,"not yet: the date stands");
+  a.run("$('howWent').onclick();$('passYes').onclick()");
+  assert.deepEqual(a.run("get('passed')"),{day:T});
 });
 
 test("yes records the exam's day, clears the date and opens the celebration",()=>{

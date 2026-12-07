@@ -2,6 +2,14 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 81 (December 7)
+- Questions not seen in a long while now come back in the quick set. When more is due than the set holds, 5 of Quick 20 (3 of Quick 10) are the due questions unseen the longest, whatever their level; before, a set was the weakest cards every day and well-known ones could wait behind them for good. The exam-day warm-up does the same.
+- Exam day. On the day of the exam, home leads with "Exam day. Good luck." in place of a due count, and nothing says what comes back tomorrow: not home, the drills' status lines, their end screens, their empty screens or the app icon. The week strip keeps its dots without its line, the section counts are small and grey, and "review all" and the untouched-sections note are gone for the day.
+- The quick set on exam day is a warm-up: the questions last missed, then the most missed, then the weakest, due or not, with no new questions. A miss comes back within the set.
+- Home on exam day says what to bring, and "Say how it went" opens the same question the day after would ask, so "Not this time" no longer has to wait a day. "Change the date" is there too.
+- After "I passed" on exam day, home stays quiet for the rest of the day.
+- The day before the exam, home says "Your exam is tomorrow." in place of tomorrow's count, the drills leave that count out, and the icon is not left carrying it into exam morning.
+
 ## 80 (December 5)
 - Home follows the set you take. Whichever of Quick 20 and Quick 10 you took last is the main button, and the headline, the app icon's count and the exam pace line use its size.
 - With more due than one set holds, the due counts on the section rows are small and grey.
