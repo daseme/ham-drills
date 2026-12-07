@@ -2,6 +2,9 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 82 (December 7)
+- On exam day the two set buttons read "Warm-up 20" and "Warm-up 10", and the drill is titled the same, so the line above them ("If you want a warm-up: the questions you've found hardest.") plainly means those buttons. After "I passed", they are Quick 20 and Quick 10 again.
+
 ## 81 (December 7)
 - Questions not seen in a long while now come back in the quick set. When more is due than the set holds, 5 of Quick 20 (3 of Quick 10) are the due questions unseen the longest, whatever their level; before, a set was the weakest cards every day and well-known ones could wait behind them for good. The exam-day warm-up does the same.
 - Exam day. On the day of the exam, home leads with "Exam day. Good luck." in place of a due count, and nothing says what comes back tomorrow: not home, the drills' status lines, their end screens, their empty screens or the app icon. The week strip keeps its dots without its line, the section counts are small and grey, and "review all" and the untouched-sections note are gone for the day.

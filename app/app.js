@@ -174,7 +174,8 @@ function warmUp(n){const t=dayNum(),c=[];
   c.sort((a,b)=>a.a-b.a||a.m-b.m||b.w-a.w||a.r.lv-b.r.lv||a.r.due-b.r.due||a.i-b.i);
   return withOldest(c,n).map(({d,q})=>({d,q}))}
 function quickSet(n=QUICK){const t=dayNum(),rev=[];
-  if(examToday()){const reviews=warmUp(n);if(reviews.length)return {reviews,fresh:[],extra:[],size:reviews.length}}
+  /* While the exam date is today the set is the warm-up, and is named so on home and in the drill. */
+  if(EXAM.day===t){const reviews=warmUp(n);if(reviews.length)return {reviews,fresh:[],extra:[],size:reviews.length,warm:true}}
   for(const d of POOL){const r=srsOf(d.id);for(const q of d.Q){const x=r[q[0]];if(x&&x.due<=t)rev.push({d,q,r:x,m:lastMissed(d.id,q[0])?0:1,i:rev.length})}}
   rev.sort((a,b)=>a.m-b.m||a.r.lv-b.r.lv||a.r.due-b.r.due||a.i-b.i);
   const reviews=withOldest(rev,n).map(({d,q})=>({d,q})),fresh=[];
@@ -502,7 +503,7 @@ function home(){
   const L=lead(),qs=quickSet(),big=poolDue>L,met=todayMet(),rested=!xd&&!poolDue&&poolTom;
   /* Both sets when there is more than a short one, the learner's own first. */
   const sets=qs.size>SHORT?(L===SHORT?[SHORT,qs.size]:[qs.size,SHORT]):[qs.size];
-  const setBtn=(n,i)=>`<button class="btn${i?" ghost":""}" data-go="quick${n===SHORT&&qs.size>SHORT?SHORT:""}">Quick ${n}</button>`;
+  const setBtn=(n,i)=>`<button class="btn${i?" ghost":""}" data-go="quick${n===SHORT&&qs.size>SHORT?SHORT:""}">${qs.warm?"Warm-up":"Quick"} ${n}</button>`;
   updateBadge();
   let hinted=false;
   const row=([d,due,s])=>{
@@ -522,7 +523,7 @@ function home(){
   ${askBlock()}
   ${sitting?`<div class="today word"><b>Exam day</b><span>Good luck.</span></div>`:""}
   ${poolSeen?`${xd||rested?"":`<div class="today">${big?`<b>${L}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
-  <p class="reach">${xd?"":rested?"That's all for today. ":met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${xd?sitting&&qs.size?" A warm-up, if you want one: the questions you've found hardest.":"":untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
+  <p class="reach">${xd?"":rested?"That's all for today. ":met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${xd?qs.warm?" If you want a warm-up: the questions you've found hardest.":"":untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Each answer shows why.</p>`}
   ${qs.size?`<div class="actions">${sets.map(setBtn).join("")}</div>${big&&!xd?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
   ${rested?`<p class="reach tom">${examEve()?"Your exam is tomorrow.":`${poolTom} will be back tomorrow.`}</p>`:""}
@@ -725,7 +726,7 @@ function about(){
   <h2>How review works</h2>
   <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20, or a shorter one of 10: the reviews that matter most today, missed ones first, then new questions. When more is due than the set holds, a quarter of it goes to the questions you haven't seen for the longest, so the ones you know well still come round. The set counts up to its size and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 and Quick 10 are always on home, as many times a day as you like, and the one you took last leads; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Exam day</h2>
-  <p>On the day of your exam, home wishes you luck and asks nothing of you: no count of what's due, and no word of what comes back tomorrow, here or in the drills. The quick set becomes a warm-up from the questions you've found hardest, with nothing new in it, and a miss comes back within the set. Once you've taken the exam, say how it went from home.</p>
+  <p>On the day of your exam, home wishes you luck and asks nothing of you: no count of what's due, and no word of what comes back tomorrow, here or in the drills. Quick 20 and Quick 10 become Warm-up 20 and Warm-up 10: the questions you've found hardest, with nothing new, and a miss comes back within the set. Once you've taken the exam, say how it went from home.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
@@ -772,7 +773,8 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
   const set=quick?quickSet(quick):null;
   /* Taking a set makes it the learner's own, unless it was the only one on offer. */
   if(set&&(quick===SHORT||set.size>SHORT)&&MYSET!==quick){MYSET=quick;put("set",quick)}
-  if(set){cards=shuffle(set.reviews.concat(set.extra)).concat(set.fresh);listTitle=`Quick ${set.size||quick}`}
+  if(set){cards=shuffle(set.reviews.concat(set.extra)).concat(set.fresh);listTitle=`${set.warm?"Warm-up":"Quick"} ${set.size||quick}`}
+  const warm=!!(set&&set.warm);
   const list=!!cards,decks=mixed?POOL:list?[]:[deck],section=!!deck&&!primer;
   const all=list?cards:decks.flatMap(d=>d.Q.map(q=>({d,q})));
   const grpOf=(d,id)=>d.id==="math"?(C.mathGroups.includes(id.slice(0,3))?id.slice(0,3):"X"):id.slice(0,3);
@@ -798,9 +800,9 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
   ${mixed||list?"":`<p class="foot"><button class="linkbtn" id="reset">Reset ${deck.code} progress</button></p>`}`;
   $("back").onclick=goHome;
   /* A list drill (hardest, or the exam's misses) runs every card it was given, due or not, with misses retried.
-     The quick set retries nothing: 20 questions are 20 questions. On exam day it does, since no tomorrow comes
+     The quick set retries nothing: 20 questions are 20 questions. The exam-day warm-up does, since no tomorrow comes
      before the exam, and its counter grows by the repeat. */
-  const dueOnly=()=>mixed||(!list&&prefs.dueOnly),retry=()=>(!quick||examToday())&&(dueOnly()||list);
+  const dueOnly=()=>mixed||(!list&&prefs.dueOnly),retry=()=>(!quick||warm)&&(dueOnly()||list);
   if($("dueOnly")){$("dueOnly").checked=prefs.dueOnly;$("dueOnly").onchange=()=>{prefs.dueOnly=$("dueOnly").checked;start()}}
   if($("groups"))$("groups").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{group=b.dataset.v;$("groups").querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));start()});
   if(!mixed&&!list)armReset($("reset"),deck.code,()=>{SRS[deck.id]={};saveSrs(deck.id);start()});
@@ -897,7 +899,7 @@ function drill({deck,mixed,primer,cards,quick,title:listTitle,sub:listSub}){
     const {d,q}=items[i],[id,,,ans,note]=q,ok=oi===ans;
     [...$("ans").children].forEach(b=>{b.disabled=true;const v=+b.dataset.oi;if(v===ans)b.classList.add("right");else if(v===oi)b.classList.add("wrong")});
     done++;if(!items[i].re){fd++;if(ok)fr++}
-    const lemon=!ok&&hadRight(d.id,id);record(d.id,id,ok,quick&&!examToday());
+    const lemon=!ok&&hadRight(d.id,id);record(d.id,id,ok,quick&&!warm);
     if(!ok&&retry()){items.splice(Math.min(i+4,items.length),0,{...items[i],re:1})}
     status();
     loadExplain();

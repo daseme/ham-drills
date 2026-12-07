@@ -23,8 +23,8 @@ test("home on exam day: luck for a headline, no due count, no review-all, no tom
   const A=app(due(),T);A.run("home()");const h=html(A);
   assert.match(h,/<div class="today word"><b>Exam day<\/b><span>Good luck\.<\/span><\/div>/);
   assert.doesNotMatch(h,/questions for today|due today|review all|tomorrow|Untouched sections|class="wl"|Today's in/);
-  assert.match(h,/A warm-up, if you want one/);
-  assert.match(h,/data-go="quick">Quick 20</);
+  assert.match(h,/If you want a warm-up: the questions you've found hardest\./);
+  assert.match(h,/data-go="quick">Warm-up 20<\/button><button class="btn ghost" data-go="quick10">Warm-up 10</);
   assert.match(h,/class="days"/,"the week's dots stay");
   assert.match(h,/class="due quiet"/,"section counts are quiet");
   assert.match(h,/Bring your FRN, a photo ID/);
@@ -64,6 +64,7 @@ test("the exam-day set is a warm-up: last misses, then the most missed, then the
 
 test("a miss in the exam-day set comes back within the set and stays due today",()=>{
   const A=app({t1:deck("t1",{},25)},T);A.run("drill({quick:20})");
+  assert.match(html(A),/<h1>Warm-up 20<\/h1>/);
   assert.equal(pos(A),"1/20");
   const id=answer(A,false);
   assert.equal(pos(A),"1/21","the repeat joins the set");
@@ -97,7 +98,8 @@ test("after I passed on exam day, home stays quiet for the day",()=>{
   const h=html(A);
   assert.equal(A.run("EXAM.day"),null);
   assert.match(h,/<b>You passed<\/b>/);
-  assert.doesNotMatch(h,/questions for today|due today|review all|tomorrow|Exam day|A warm-up/);
+  assert.doesNotMatch(h,/questions for today|due today|review all|tomorrow|Exam day|[Ww]arm-up/);
+  assert.match(h,/>Quick 20</);assert.ok(!A.run("quickSet().warm"));
   assert.equal(A.run("badgeCount()"),0);
   /* A pass recorded for an earlier day leaves home as it was. */
   const P=app({t1:deck("t1",{}),t2:deck("t2",{})},null,{"hamdrill:passed":JSON.stringify({day:T-1})});P.run("home()");
