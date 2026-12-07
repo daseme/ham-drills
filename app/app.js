@@ -133,10 +133,10 @@ function record(id,k,ok,rest){
   if(ok)awardBadges(DECK[id]);
 }
 /* True if this card has ever been answered correctly; a miss on such a card gets a Lemon line instead of "Not quite."
-   The two Lemon lines take turns within a visit: Jack Donaghy, then Malcolm Tucker, then Jack again. */
+   The two Lemon lines take turns within a visit: Jack Donaghy, then Malcolm Tucker, then Jack again. Exam day keeps to "Not quite." */
 const hadRight=(id,k)=>{const r=srsOf(id)[k];return !!r&&((r.n||0)>(r.w||0)||r.lv>0)};
 const LEMONS=["Good God, Lemon!","Difficult difficult, lemon difficult."];let lemonTurn=0;
-const missText=lemon=>lemon?LEMONS[lemonTurn++%LEMONS.length]:"Not quite.";
+const missText=lemon=>lemon&&!examToday()?LEMONS[lemonTurn++%LEMONS.length]:"Not quite.";
 function stats(d){const ids=itemIds(d),t=dayNum();
   return{total:ids.length,due:ids.filter(k=>isDue(d.id,k)).length,seen:ids.filter(k=>isSeen(d.id,k)).length,
     mastered:ids.filter(k=>isMastered(d.id,k)).length,tomorrow:ids.filter(k=>{const r=srsOf(d.id)[k];return r&&r.due===t+1}).length}}
@@ -197,7 +197,7 @@ const dayFloor=e=>e&&e.d>=1?Math.min(10,e.d):10;
 const dayMet=e=>!!e&&(!!e.x||(e.n||0)>=dayFloor(e));
 /* The log, under `days`: {<day>: {d, n, x}}. d is the pool reviews due at the day's first touch, n the distinct
    items answered that day (recounted from the records' `last` and never lowered, so a section reset cannot empty
-   a dot), x true once a practice exam was finished. Damaged entries, and days that haven't come, are dropped on load; old ones on save. */
+   a dot), x true once a practice exam was finished, or on the day of the real exam once the learner says how it went (satDay). Damaged entries, and days that haven't come, are dropped on load; old ones on save. */
 function cleanDays(raw,t=dayNum()){const out={};if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
   for(const k in raw){const v=raw[k];if(!/^\d+$/.test(k)||+k>t||!v||typeof v!=="object"||!isInt(v.n)||v.n<0)continue;
     const e={n:v.n};if(isInt(v.d)&&v.d>=0)e.d=v.d;if(v.x===true)e.x=true;out[k]=e}
@@ -209,6 +209,8 @@ const answeredOn=t=>DECKS.reduce((a,d)=>a+Object.values(srsOf(d.id)).filter(r=>r
 function touchDay(t=dayNum()){let e=DAYS[t];if(!e){e=DAYS[t]={d:poolDue(),n:0};saveDays()}return e}
 const noteAnswer=(t=dayNum())=>{const e=touchDay(t);e.n=Math.max(e.n,answeredOn(t));saveDays()};
 const todayMet=()=>dayMet(DAYS[dayNum()]);
+/* Sitting the exam is showing up: the exam's day is met, whether or not anything was drilled and however it went. */
+function satDay(day){if(!isInt(day)||day>dayNum())return;(DAYS[day]||(DAYS[day]={n:0})).x=true;saveDays()}
 /* Before the log existed, the records' last days are all there is: two weeks of them become entries, once. What was
    due on such a day is unknown, so its floor is what was answered: a day the learner showed up keeps its credit.
    Runs just before the first screen, once everything it may touch (a deck's save updates the icon badge) exists. */
@@ -345,7 +347,7 @@ function passTally(){
   const mastered=POOL.reduce((a,d)=>a+stats(d).mastered,0);
   return [[answers,answers===1?"answer given":"answers given"],[days,days===1?"day studied":"days studied"],[mastered,mastered===1?"question mastered":"questions mastered"]].filter(x=>x[0]>0);
 }
-function markPassed(day=EXAM.day==null?dayNum():Math.min(EXAM.day,dayNum())){setPassed(day);setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs()}
+function markPassed(day=EXAM.day==null?dayNum():Math.min(EXAM.day,dayNum())){if(EXAM.day!=null)satDay(day);setPassed(day);setExamDay(null);editingDate=false;prefs.showDate=false;savePrefs()}
 
 /* ---------- estimated score ----------
    Expected correct per section = its exam count times a weighted share of cards by state. Two weightings
@@ -499,7 +501,8 @@ function home(){
   /* Home's one button is always the quick set. With more due than one sitting holds, the headline is the set, not the pile. */
   /* With nothing due, tomorrow's count is a small line under the buttons, not a headline: it is a fact for whoever
      wants it, and no one's task for today. */
-  const xd=examToday(),sitting=xd&&EXAM.day!=null;
+  /* The eve brings the biggest pile of the run-up (the date cap lands everything on it), so it leads with the exam, not the count. */
+  const xd=examToday(),sitting=xd&&EXAM.day!=null,eve=examEve();
   const L=lead(),qs=quickSet(),big=poolDue>L,met=todayMet(),rested=!xd&&!poolDue&&poolTom;
   /* Both sets when there is more than a short one, the learner's own first. */
   const sets=qs.size>SHORT?(L===SHORT?[SHORT,qs.size]:[qs.size,SHORT]):[qs.size];
@@ -514,19 +517,19 @@ function home(){
     const earned=tierEarned(d);
     return `<li><button class="row${s.seen?"":" untouched"}${earned?" badged":""}" data-go="${d.id}">
       <span class="code${d.code.length>2?" long":""}">${deckBadge(d,32)}${d.code}${earned?`<span class="sr">, ${TIER[earned]} badge</span>`:""}</span><span class="nm">${esc(d.name)}</span>
-      <span class="due${due?big||xd?" quiet":"":" zero"}">${due||""}<small>${due?"due":""}</small></span>
+      <span class="due${due?big||xd||eve?" quiet":"":" zero"}">${due||""}<small>${due?"due":""}</small></span>
       <span class="meta">${meta}</span>
       <span class="meter" aria-hidden="true"><i class="m" style="width:${m}%"></i><i class="s" style="width:${sn}%"></i></span></button>${!s.seen&&!hinted&&(d.P||d.S||d.flash)&&(hinted=true)?`<span class="study-link">New to ${d.code}? <a href="#${d.id}/study">Read its basics first</a>.</span>`:""}</li>`};
   app.innerHTML=`
   <p class="over">${C.over}</p>
   <h1>${C.title}</h1>
   ${askBlock()}
-  ${sitting?`<div class="today word"><b>Exam day</b><span>Good luck.</span></div>`:""}
-  ${poolSeen?`${xd||rested?"":`<div class="today">${big?`<b>${L}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
+  ${sitting?`<div class="today word"><b>Exam day</b><span>Good luck.</span></div>`:eve?`<div class="today word"><b>Exam tomorrow</b></div>`:""}
+  ${poolSeen?`${xd||eve||rested?"":`<div class="today">${big?`<b>${L}</b><span>${met?"more, if you want them":"questions for today"}</span>`:`<b>${poolDue}</b><span>${poolDue===1?"question":"questions"} due today</span>`}</div>`}
   <p class="reach">${xd?"":rested?"That's all for today. ":met?"Today's in. ":""}${poolSeen} of ${poolTotal} seen.${xd?qs.warm?" If you want a warm-up: the questions you've found hardest.":"":untouched.length?` Untouched sections hold ${untouchedQs} exam questions.`:""}</p>`
   :`<p class="reach">${poolTotal} questions in ${NUMBER[POOL.length]||POOL.length} ${POOL.length===1?"section":"sections"}. Each answer shows why.</p>`}
-  ${qs.size?`<div class="actions">${sets.map(setBtn).join("")}</div>${big&&!xd?`<p class="reach all">Or <a href="#due">review all ${poolDue}</a>.</p>`:""}`:""}
-  ${rested?`<p class="reach tom">${examEve()?"Your exam is tomorrow.":`${poolTom} will be back tomorrow.`}</p>`:""}
+  ${qs.size?`<div class="actions">${sets.map(setBtn).join("")}</div>${big&&!xd?`<p class="reach all">Or <a href="#due">review ${eve?"everything due":`all ${poolDue}`}</a>.</p>`:""}`:""}
+  ${rested&&!eve?`<p class="reach tom">${poolTom} will be back tomorrow.</p>`:""}
   ${weekBlock()}
   ${planBlock()}
   ${hard?`<p class="reach hard">${hard} ${hard===1?"question":"questions"} you've missed more than once. <a href="#hard">Drill the hardest</a>.</p>`:""}
@@ -553,7 +556,7 @@ function home(){
   if($("howWent"))$("howWent").onclick=()=>{askNow=true;home()};
   if($("askClose"))$("askClose").onclick=()=>{askNow=false;home()};
   if($("passYes"))$("passYes").onclick=()=>{missedNote=false;askNow=false;markPassed();buzz();go("passed")};
-  if($("passNo"))$("passNo").onclick=()=>{missedNote=true;askNow=false;setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();home()};
+  if($("passNo"))$("passNo").onclick=()=>{missedNote=true;askNow=false;satDay(EXAM.day);setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();home()};
   if($("passLater"))$("passLater").onclick=()=>{setExamDay(null);editingDate=false;prefs.showDate=true;savePrefs();toast("Your progress is all still here. Set a new date when you have one.");home()};
   if($("missedOk"))$("missedOk").onclick=()=>{missedNote=false;home()};
   if($("unpass"))$("unpass").onclick=()=>{setPassed(null);home()};
@@ -583,7 +586,7 @@ function planBlock(){
   const seen=POOL.reduce((a,d)=>a+stats(d).seen,0),need=Math.ceil(POOL.reduce((a,d)=>a+d.Q.length,0)*EST_MIN);
   const est=!COMPLETE?`<p class="muted">The estimate appears once all ${C.sections} sections are in.</p>`
     :seen<need?`<p class="muted">Your estimated score appears once you've seen ${need} questions${seen?`; ${seen} so far`:""}.</p>`
-    :prefs.showEst?`<p class="${pass?"pass":e.hi<C.pass?"short":""}">Likely <b>${e.lo===e.hi?e.lo:`${e.lo} to ${e.hi}`} of ${C.examQ}</b>; ${C.pass} passes.${e.gain.length?` Most to gain: ${e.gain.join(", ")}.`:""} <button class="linkbtn" id="hideEst">Hide</button></p>`
+    :prefs.showEst?`<p class="${pass?"pass":e.hi<C.pass?"short":""}">Likely <b>${e.lo===e.hi?e.lo:`${e.lo} to ${e.hi}`} of ${C.examQ}</b>; ${C.pass} passes.${e.gain.length&&!examToday()?` Most to gain: ${e.gain.join(", ")}.`:""} <button class="linkbtn" id="hideEst">Hide</button></p>`
     :`<p class="muted">Estimated score hidden. <button class="linkbtn" id="hideEst">Show</button></p>`;
   let date;
   if(PASSED&&EXAM.day==null&&!editingDate){
@@ -593,11 +596,11 @@ function planBlock(){
     <p class="links"><a href="https://hamstudy.org/sessions" target="_blank" rel="noopener">HamStudy session finder</a><a href="https://www.arrl.org/find-an-amateur-radio-license-exam-session" target="_blank" rel="noopener">ARRL session finder</a></p>`;
   }else if(EXAM.day!=null){
     date=D>0?`<p>Exam in <b>${D} ${D===1?"day":"days"}</b>, ${dayLabel(EXAM.day)}.${D<=7?` Reviews are tightened so every card comes back before then.`:""} <button class="linkbtn" id="changeDate">Change</button>${prefs.showDate!==false?`<a href="https://hamstudy.org/sessions" target="_blank" rel="noopener">Find a session</a>`:""}</p>`
-      :D===0?`<p>Bring your FRN, a photo ID and anything else your session asked for.</p><p>Taken it already? <button class="linkbtn" id="howWent">Say how it went</button><button class="linkbtn" id="changeDate">Change the date</button></p>`
+      :D===0?`<p>${C.bring||"Bring your FRN, a photo ID and anything else your session asked for."}</p><p>Taken it already? <button class="linkbtn" id="howWent">Say how it went</button><button class="linkbtn" id="changeDate">Change the date</button></p>`
       :"";
-    /* Twenty a day is the default pace; say so, once, when it cannot reach every question before the date. */
+    /* Twenty a day is the default pace; say so, once, when it cannot reach every question before the date. Not on the eve: nothing can be done about it by then. */
     const unmet=POOL.reduce((a,d)=>a+d.Q.length,0)-seen;
-    if(D>0&&unmet>lead()*D)date+=`<p class="muted">${unmet} questions are still new, and ${lead()} a day won't reach them all in time. Take a second set on some days.</p>`;
+    if(D>1&&unmet>lead()*D)date+=`<p class="muted">${unmet} questions are still new, and ${lead()} a day won't reach them all in time. Take a second set on some days.</p>`;
     /* The FRN reminder stays until the person says they have one. */
     if(D!=null&&D>0&&prefs.showDate!==false&&!prefs.haveFRN)
       date+=`<p>Have your FRN? You'll need it at the exam. <a href="https://www.fcc.gov/wireless/support/universal-licensing-system-uls-resources/getting-fcc-registration-number-frn/" target="_blank" rel="noopener">Get one from the FCC</a><button class="linkbtn" id="haveFRN">I have one</button></p>`;
@@ -726,11 +729,11 @@ function about(){
   <h2>How review works</h2>
   <p>A card comes back after one day, then three, then seven, then longer. Three correct answers on separate days marks it mastered. A miss sends it back to the start. Home offers a quick set of 20, or a shorter one of 10: the reviews that matter most today, missed ones first, then new questions. When more is due than the set holds, a quarter of it goes to the questions you haven't seen for the longest, so the ones you know well still come round. The set counts up to its size and stops; a miss is recorded and comes back tomorrow, not in the set and not as something still due today. Quick 20 and Quick 10 are always on home, as many times a day as you like, and the one you took last leads; once nothing is due and nothing is new, it takes the weakest questions not due yet. A section brings in its new questions 20 at a time. Nothing is scheduled past your exam date if you set one, and inside the last week every card comes back at least once more. After that date, home asks how the exam went.</p>
   <h2>Exam day</h2>
-  <p>On the day of your exam, home wishes you luck and asks nothing of you: no count of what's due, and no word of what comes back tomorrow, here or in the drills. Quick 20 and Quick 10 become Warm-up 20 and Warm-up 10: the questions you've found hardest, with nothing new, and a miss comes back within the set. Once you've taken the exam, say how it went from home.</p>
+  <p>On the day of your exam, home wishes you luck and asks nothing of you: no count of what's due, and no word of what comes back tomorrow, here or in the drills. Quick 20 and Quick 10 become Warm-up 20 and Warm-up 10: the questions you've found hardest, with nothing new, and a miss comes back within the set. A miss is just "Not quite." Home lists what to bring. Once you've taken the exam, say how it went from home. The day before, home leads with "Exam tomorrow" and leaves the size of the pile out.</p>
   <h2>Badges</h2>
   <p>A section earns bronze when every card has been seen, silver when every card has been answered correctly at least once, and gold when every card is mastered. A rung, once earned, stays; the badge dims while the section's current standing is below its best rung.</p>
   <h2>The week</h2>
-  <p>Home shows the week as seven dots, Monday to Sunday. The goal is 7 days with 2 days off in reserve, so 5 studied days make the week; a missed day spends a day off on its own. A day counts once you've answered 10 questions in any section, or everything due when fewer are due, or finished a practice exam. Weeks made in a row are counted. A missed week just starts over on Monday: missing days doesn't undo the spacing, the cards wait.</p>
+  <p>Home shows the week as seven dots, Monday to Sunday. The goal is 7 days with 2 days off in reserve, so 5 studied days make the week; a missed day spends a day off on its own. A day counts once you've answered 10 questions in any section, or everything due when fewer are due, or finished a practice exam. The day of your exam counts too, once you say how it went. Weeks made in a row are counted. A missed week just starts over on Monday: missing days doesn't undo the spacing, the cards wait.</p>
   <h2>The estimated score</h2>
   <p>Each section is weighed by how many of the ${C.examQ} exam questions it supplies and by how far along its cards are: mastered cards count almost fully, cards answered right once count partly, unseen cards count as a guess. It's a rough gauge, not a prediction. Hide it from the home screen if it's unwelcome.</p>
   <h2>Practice exam</h2>

@@ -27,7 +27,8 @@ test("home on exam day: luck for a headline, no due count, no review-all, no tom
   assert.match(h,/data-go="quick">Warm-up 20<\/button><button class="btn ghost" data-go="quick10">Warm-up 10</);
   assert.match(h,/class="days"/,"the week's dots stay");
   assert.match(h,/class="due quiet"/,"section counts are quiet");
-  assert.match(h,/Bring your FRN, a photo ID/);
+  assert.match(h,/Bring your FRN, a photo ID and the session fee\. A calculator is fine with its memory cleared; a phone is not\./);
+  assert.match(html((g=>(g.run("home()"),g))(load({exam:"general",storage:{"hamgeneral:examDay":String(T)}}))),/the session fee and a copy of your current license\./);
   assert.match(h,/id="changeDate"/);
 });
 
@@ -35,7 +36,7 @@ test("home with everything resting: tomorrow's count on an ordinary day, the exa
   const rest=()=>({t1:deck("t1",{due:T+1,last:T})});
   const A=app(rest(),T+5);A.run("home()");assert.match(html(A),new RegExp(`class="reach tom">${IDS.t1.length} will be back tomorrow\\.`));
   const E=app(rest(),T+1);E.run("home()");
-  assert.match(html(E),/class="reach tom">Your exam is tomorrow\.</);assert.doesNotMatch(html(E),/will be back tomorrow/);
+  assert.match(html(E),/<div class="today word"><b>Exam tomorrow<\/b><\/div>/);assert.doesNotMatch(html(E),/will be back tomorrow|class="reach tom"/);
   const X=app(rest(),T);X.run("home()");assert.doesNotMatch(html(X),/tomorrow|all for today/);
 });
 
@@ -110,4 +111,35 @@ test("not this time on exam day clears the date and home goes back to ordinary",
   const A=app({t1:deck("t1",{due:T+1,last:T})},T);A.run("home();$('howWent').onclick();$('passNo').onclick()");
   assert.equal(A.run("EXAM.day"),null);
   assert.match(html(A),/That's a hard day/);assert.match(html(A),/will be back tomorrow/);
+});
+
+test("the eve leads with the exam: no due count, no pile size, no pace line",()=>{
+  const due=()=>({t1:deck("t1",{}),t2:deck("t2",{})});
+  const B=app(due(),T+2);B.run("home()");
+  assert.match(html(B),/questions for today/);assert.match(html(B),/won't reach them all/);assert.match(html(B),/review all \d+/);
+  const E=app(due(),T+1);E.run("home()");const h=html(E);
+  assert.match(h,/<div class="today word"><b>Exam tomorrow<\/b><\/div>/);
+  assert.doesNotMatch(h,/questions for today|due today|review all|won't reach them all/);
+  assert.match(h,/Or <a href="#due">review everything due<\/a>\./);
+  assert.match(h,/class="due quiet"/);assert.match(h,/>Quick 20</);assert.match(h,/class="wl"/);
+});
+
+test("saying how the exam went fills the exam day's dot, passed or not",()=>{
+  const A=app({t1:deck("t1",{due:T+3})},T);A.run("home()");
+  assert.ok(!A.run("todayMet()"));
+  A.run("$('howWent').onclick();$('passNo').onclick()");
+  assert.ok(A.run("todayMet()"));
+  const P=app({},T-2);P.run("home();$('passYes').onclick()");
+  assert.ok(P.run(`dayMet(DAYS[${T-2}])`));assert.ok(!P.run("todayMet()"));
+  /* "I passed" with no date set names no day, so it fills none. */
+  const N=app({});N.run("markPassed()");assert.ok(!N.run("todayMet()"));
+});
+
+test("on exam day the estimate drops Most to gain and a miss is plain",()=>{
+  const seen=()=>Object.fromEntries(Object.keys(IDS).filter(k=>/^t\d/.test(k)).slice(0,4).map(k=>[k,deck(k,{due:T+3})]));
+  const B=app(seen(),T+3);B.run("home()");assert.match(html(B),/Likely <b>[^<]+<\/b>; 26 passes\. Most to gain:/);
+  const A=app(seen(),T);A.run("home()");
+  assert.match(html(A),/Likely <b>[^<]+<\/b>; 26 passes\. <button/);assert.doesNotMatch(html(A),/Most to gain/);
+  assert.equal(A.run("missText(true)"),"Not quite.");
+  assert.equal(B.run("missText(true)"),"Good God, Lemon!");
 });

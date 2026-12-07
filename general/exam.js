@@ -122,6 +122,8 @@ return {
   exportApp:"hamdrill-general",exportName:"ham-general",
   shortName:"General",over:"Amateur Radio Service",title:"General Class Operator License",studyTitle:"General study guide",
   poolYears:"2023-2027",aboutFacts:"FCC license class General, exam Element 3, radio service code HG.",
+  /* Home's line on exam day. From the ARRL VEC's "What to Bring to an Exam Session", read December 2026. */
+  bring:"Bring your FRN, a photo ID, the session fee and a copy of your current license. A calculator is fine with its memory cleared; a phone is not. Your exam team may ask for more.",
   /* The celebration's "What happens next", once the learner says they passed: the steps, then links as [label, address]. */
   passed:{steps:["Keep the certificate the examiners give you, on paper or by email. It is your proof until the FCC database shows the upgrade.",
       "Already licensed? You can use your new bands today. Add /AG after your call sign until the database catches up.",

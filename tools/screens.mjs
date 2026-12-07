@@ -2,7 +2,8 @@
      node tools/screens.mjs <baseUrl> <outDir> [--progress file.json] [--query ?demo] [--screens ",t1,about"]
    baseUrl is the folder holding the app's index.html (http://127.0.0.1:8812/technician/, or a file:/// URL).
    Each screen (a hash; empty is home) is saved as <outDir>/<screen>.png, 412 px wide, full height, light scheme,
-   reduced motion, with Math.random seeded so shuffles repeat. --progress loads an export file as Technician
+   reduced motion, with Math.random seeded so shuffles repeat. A screen ending in @N is shot with the exam N days out
+   (@0 is exam day, @1 the day before) and saved as <screen>_examN.png; the date is put back afterwards. --progress loads an export file as Technician
    progress (hamdrill: keys) with an exam 16 days out. Needs Google Chrome; dev use only, not part of the app. */
 import {spawn} from "node:child_process";
 import {mkdirSync, writeFileSync, readFileSync, mkdtempSync, rmSync} from "node:fs";
@@ -13,7 +14,7 @@ const args = process.argv.slice(2), opt = {};
 for (let i = 2; i < args.length; i += 2) opt[args[i].replace(/^--/, "")] = args[i + 1];
 const [base, out] = args;
 if (!base || !out) { console.error("usage: node tools/screens.mjs <baseUrl> <outDir> [--progress f] [--query q] [--screens list]"); process.exit(2) }
-const query = opt.query || "", screens = (opt.screens ?? ",t1,t5/study,about,symbols,due,exam,hard").split(",");
+const query = opt.query || "", screens = (opt.screens ?? ",t1,t5/study,about,symbols,due,exam,hard,@0,@1").split(",");
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 mkdirSync(out, {recursive: true});
 
@@ -57,7 +58,15 @@ try {
     kv["hamdrill:prefs"] = JSON.stringify({showDate: true});
     await evaluate(`(()=>{const kv=${JSON.stringify(kv)};for(const k in kv)localStorage.setItem(k,kv[k])})()`);
   }
-  for (const h of screens) {
+  const examKey = `(${JSON.stringify(query)}.includes("demo")?EXAM_CONFIG.demoNs:EXAM_CONFIG.ns)+"examDay"`;
+  for (const spec of screens) {
+    const [h, exam] = spec.split("@");
+    let was;
+    if (exam != null) {
+      await open("about:blank"); await open(base + "index.html" + query);
+      was = await evaluate(`localStorage.getItem(${examKey})`);
+      await evaluate(`localStorage.setItem(${examKey},String(Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5)+${+exam}))`);
+    }
     await open("about:blank");
     await open(base + "index.html" + query + (h ? "#" + h : ""));
     /* Fonts in, two frames drawn, and the version number masked: it changes with every release and is not a screen. */
@@ -65,7 +74,8 @@ try {
     await evaluate(`document.querySelectorAll(".links span, .about p").forEach(e=>{if(/Version \\d+/.test(e.innerHTML))e.innerHTML=e.innerHTML.replace(/Version \\d+/,"Version 0")})`);
     const {result} = await cmd("Page.getLayoutMetrics");
     const shot = await cmd("Page.captureScreenshot", {format: "png", captureBeyondViewport: true, clip: {x: 0, y: 0, width: 412, height: Math.ceil(result.cssContentSize.height), scale: 1}});
-    writeFileSync(join(out, (h || "home").replace(/\//g, "_") + ".png"), Buffer.from(shot.result.data, "base64"));
+    writeFileSync(join(out, (h || "home").replace(/\//g, "_") + (exam != null ? "_exam" + exam : "") + ".png"), Buffer.from(shot.result.data, "base64"));
+    if (exam != null) await evaluate(was == null ? `localStorage.removeItem(${examKey})` : `localStorage.setItem(${examKey},${JSON.stringify(was)})`);
   }
 } finally {
   ws.close(); chrome.kill(); await sleep(300);

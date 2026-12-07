@@ -2,6 +2,13 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 83 (December 7)
+- The day of the exam counts as a studied day once you say how it went, passed or not, so it never shows as a day off.
+- The day before the exam, home leads with "Exam tomorrow" in place of the due count, "review all 300" becomes "review everything due", the section counts are small and grey, and the line about 20 a day not reaching every new question is gone.
+- On exam day the estimate keeps its range and drops "Most to gain", and a miss on a question you once had right says "Not quite." like any other.
+- Home's exam-day line on what to bring is now specific: FRN, photo ID and the session fee, a copy of the current license for General, and the calculator rule. Checked against the ARRL VEC's list.
+- The screenshot check now covers home on exam day and on the day before.
+
 ## 82 (December 7)
 - On exam day the two set buttons read "Warm-up 20" and "Warm-up 10", and the drill is titled the same, so the line above them ("If you want a warm-up: the questions you've found hardest.") plainly means those buttons. After "I passed", they are Quick 20 and Quick 10 again.
 

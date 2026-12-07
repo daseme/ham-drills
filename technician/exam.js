@@ -51,6 +51,8 @@ return {
   exportApp:"hamdrill",exportName:"ham-drill",
   shortName:"Technician",over:"Amateur Radio Service",title:"Technician Class Operator License",studyTitle:"Technician study guide",
   poolYears:"2026-2030",aboutFacts:"FCC license class Technician, exam Element 2, radio service code HA.",
+  /* Home's line on exam day. From the ARRL VEC's "What to Bring to an Exam Session", read December 2026. */
+  bring:"Bring your FRN, a photo ID and the session fee. A calculator is fine with its memory cleared; a phone is not. Your exam team may ask for more.",
   /* The celebration's "What happens next", once the learner says they passed: the steps, then links as [label, address]. */
   passed:{steps:["Keep the certificate the examiners give you, on paper or by email. It proves you passed.",
       "The FCC emails you a link to pay the $35 fee. Check your spam folder.",
