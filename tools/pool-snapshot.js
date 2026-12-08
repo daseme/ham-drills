@@ -6,11 +6,10 @@
    until pool-check passes. */
 "use strict";
 const fs=require("fs"),path=require("path");
-const {parsePool,sha256,snapshotPath,makeSnapshot,snapshotText}=require("./pool-parse");
+const {LETTER,parsePool,sha256,snapshotPath,makeSnapshot,snapshotText}=require("./pool-parse");
 
-const LETTER={technician:"T",general:"G"};
 const [exam,file,url,page]=process.argv.slice(2);
-if(!LETTER[exam]||!file||!url||!page){console.error('usage: node tools/pool-snapshot.js <technician|general> <pool.docx> "<download url>" <page url>');process.exit(2)}
+if(!LETTER[exam]||!file||!url||!page){console.error('usage: node tools/pool-snapshot.js <technician|general|extra> <pool.docx> "<download url>" <page url>');process.exit(2)}
 const poolFiles=html=>[...html.matchAll(/href="([^"]+\.docx)"/gi)].map(m=>m[1]);
 
 (async()=>{

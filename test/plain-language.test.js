@@ -54,7 +54,7 @@ test("the splitter keeps decimals and abbreviations whole, and splits at a sign 
   assert.deepEqual(sentences("It is 2.5 kHz, e.g. one channel. +3 is strong. 20 dB is 100 times. dBi is higher."),["It is 2.5 kHz, e.g. one channel.","+3 is strong.","20 dB is 100 times.","dBi is higher."]);
 });
 
-for(const exam of ["technician","general"]){
+for(const exam of ["technician","general","extra"]){
   test(`${exam}: notes, primers, cards, symbols, math steps, intros and cheat sheets keep to the same limits`,()=>{
     const items=texts(exam);
     assert.ok(items.length>500,`${items.length} pieces of text`);

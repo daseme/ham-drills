@@ -87,7 +87,7 @@ test("the pass travels in the backup, and each exam has its own next step",()=>{
   assert.match(html(t),/What happens next/);
   assert.match(html(t),/href="\.\.\/general\/"/);
   assert.ok(!html(g).includes('href="../general/"'));
-  for(const exam of ["technician","general"]){
+  for(const exam of ["technician","general","extra"]){
     const P=load({exam}).run("EXAM_CONFIG.passed");
     assert.ok(P.steps.length>=2&&P.links.length>=1,exam);
     for(const x of P.steps)for(const sent of x.split(/(?<=[.?!])\s+/))assert.ok(sent.split(/\s+/).length<=25,`${exam}: "${sent}"`);

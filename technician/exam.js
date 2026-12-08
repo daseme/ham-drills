@@ -50,7 +50,7 @@ return {
   id:"technician",ns:"hamdrill:",demoNs:"hamdemo:",cachePrefix:"hamdrills-technician-v",
   exportApp:"hamdrill",exportName:"ham-drill",
   /* The other exams' drills on this site, as their own exam.js names them: a move to the new address carries their progress too. */
-  others:[{id:"general",ns:"hamgeneral:",app:"hamdrill-general",name:"General"}],
+  others:[{id:"general",ns:"hamgeneral:",app:"hamdrill-general",name:"General"},{id:"extra",ns:"hamextra:",app:"hamdrill-extra",name:"Extra"}],
   shortName:"Technician",over:"Amateur Radio Service",title:"Technician Class Operator License",studyTitle:"Technician study guide",
   poolYears:"2026-2030",aboutFacts:"FCC license class Technician, exam Element 2, radio service code HA.",
   /* Home's line on exam day. From the ARRL VEC's "What to Bring to an Exam Session", read December 2026. */

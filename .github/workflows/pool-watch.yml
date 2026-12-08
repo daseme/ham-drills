@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Both pools
+      - name: Every pool
         run: node tools/pool-fetch.js

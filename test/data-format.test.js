@@ -12,7 +12,7 @@ const TOOL=path.join(ROOT,"tools","data-format.js");
 const load=src=>{const w={};vm.runInNewContext(src,{window:w});return JSON.parse(JSON.stringify(w))};
 const tmp=()=>fs.mkdtempSync(path.join(os.tmpdir(),"datafmt-"));
 
-for(const exam of ["technician","general"])for(const file of ["data.js","explain.js"]){
+for(const exam of ["technician","general","extra"])for(const file of ["data.js","explain.js"]){
   test(`${exam}/${file}: formatting keeps every value exactly, and is idempotent`,()=>{
     const src=fs.readFileSync(path.join(ROOT,exam,file),"utf8");
     const dir=tmp(),f=path.join(dir,file);fs.writeFileSync(f,src);
@@ -26,7 +26,7 @@ for(const exam of ["technician","general"])for(const file of ["data.js","explain
 }
 
 test("data.js holds only DECKS, and explain.js only EXPLAIN",()=>{
-  for(const exam of ["technician","general"]){
+  for(const exam of ["technician","general","extra"]){
     assert.deepEqual(Object.keys(load(fs.readFileSync(path.join(ROOT,exam,"data.js"),"utf8"))),["DECKS"],exam);
     assert.deepEqual(Object.keys(load(fs.readFileSync(path.join(ROOT,exam,"explain.js"),"utf8"))),["EXPLAIN"],exam);
   }

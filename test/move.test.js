@@ -115,10 +115,9 @@ test("General's backup carries the Ohm's law page's record",()=>{
 const G1={lv:2,due:20795,last:20790,fail:null,n:3,w:0,ts:1795000000000};
 const generalToo={"hamgeneral:srs:g1":JSON.stringify({G1A01:G1,NOPE:G1,G1A02:{lv:"bad"}}),"hamgeneral:hooks":JSON.stringify({G1A01:"my general hook"}),"hamgeneral:set":"10","hamgeneral:ohms":JSON.stringify({stats:{ohmV:{right:1,total:1,recent:[1]}},slips:0})};
 
-test("each exam's others match the other exam's own settings",()=>{
-  for(const [a,b] of [["technician","general"],["general","technician"]]){
-    const o=load({exam:a}).run("C.others"),c=load({exam:b}).run("({id:C.id,ns:C.ns,app:C.exportApp,name:C.shortName})");
-    assert.deepEqual(o,[c],a)}
+test("each exam's others match the other exams' own settings",()=>{
+  const all=["technician","general","extra"],own=Object.fromEntries(all.map(e=>[e,load({exam:e}).run("({id:C.id,ns:C.ns,app:C.exportApp,name:C.shortName})")]));
+  for(const a of all)assert.deepEqual(load({exam:a}).run("C.others"),all.filter(b=>b!==a).map(b=>own[b]),a);
 });
 
 test("one move carries the other exam's progress, which its own drills take in when next opened",()=>{

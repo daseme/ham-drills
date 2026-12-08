@@ -4,13 +4,15 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {load}=require("./harness");
 
-for(const exam of ["technician","general"]){
-  test(`${exam}: the draw is one question per group, 35 in pool order, each with shuffled answers`,()=>{
+for(const exam of ["technician","general","extra"]){
+  test(`${exam}: the draw is one question per group, the whole exam in pool order, each with shuffled answers`,()=>{
     const app=load({exam});
     const draw=app.run("examDraw().map(x=>[x.d,x.id,x.order])");
-    assert.equal(draw.length,35);
+    const size=app.run("C.examQ");
+    assert.equal(size,exam==="extra"?50:35);
+    assert.equal(draw.length,size);
     const groups=draw.map(([,id])=>id.slice(0,3));
-    assert.equal(new Set(groups).size,35);
+    assert.equal(new Set(groups).size,size);
     const order=app.run("POOL.map(d=>d.id)"),at=draw.map(([d])=>order.indexOf(d));
     assert.deepEqual(at,at.slice().sort((a,b)=>a-b));
     const perDeck=app.run("Object.fromEntries(POOL.map(d=>[d.id,d.exam]))");

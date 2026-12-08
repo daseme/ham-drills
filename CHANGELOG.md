@@ -2,6 +2,13 @@
 
 The version is `APP_VERSION` in version.js; it shows in the footer, and raising it is what makes installed copies update. All dates are 2026.
 
+## 87 (December 7)
+- Amateur Extra. A third set of drills, at /extra/: all 599 questions of the 2024-2028 Extra pool (4th errata, February 4, 2026), worded as on the exam, each with a short note and a longer explanation, and basics for every topic. The exam is 50 questions with 37 to pass, and the practice exam and the estimate follow that. Every section was written, then checked by a separate reviewer against the pool's keyed answers; the rules section was read against the current Part 97.
+- The ten Extra pool figures are the NCVEC's own drawings, shown on each question that uses one and following the light and dark themes. Three questions whose wording hides the figure's name ("Figure E73", "Figure E92", "the circuit in E7-3") get their drawing too.
+- A Math deck for Extra: every calculation in the pool with the formula, the steps and, where one is known, the slip behind a wrong answer.
+- The splash page lists Extra, General's celebration offers "Start on Extra", and a move from the old address carries Extra progress along with the others.
+- Tools: the pool tools know the Extra pool (pools/extra.json), and tools/figure-svg.js turns the NCVEC's figure files into extra/figures.js.
+
 ## 86 (December 7)
 - One move carries both exams. At the old address, "Move my progress to hamlearn.org" in either exam's drills now takes the other exam's progress along, and says so. At the new address, saying yes brings this exam's progress in at once; the other exam's is there the next time its drills open.
 - Search engines and link previews are pointed at hamlearn.org: every page's canonical address and Open Graph address, and the sitemap. The share image still shows the old address in its picture.

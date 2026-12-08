@@ -1,7 +1,8 @@
 /* Reads an NCVEC question pool .docx: every live question with its answer, the questions withdrawn by errata, and
    each section's name and exam count. Shared by pool-check.js, pool-import.js, pool-snapshot.js and pool-fetch.js.
    A question is its id line "G1A05 (A) [97.301(d)]", the stem, options A. to D., then a "~~" line; a withdrawn one is
-   a line like "G1A04  Question Deleted (section not renumbered)".
+   a line like "G1A04  Question Deleted (section not renumbered)". The errata notes that open a file may quote an id
+   line ("E1E10 (C) [97.509(m)]"), so nothing is read as a question before the first section heading.
    The same shape also comes from a snapshot, pools/<exam>.json: the parsed pool with where it came from, written by
    pool-snapshot.js and committed, so the comparison with the official pool runs anywhere, with no .docx at hand. */
 "use strict";
@@ -14,10 +15,12 @@ function parsePool(file,letter){
   /* @ stands for the exam's id letter (T, G). */
   const re=(src,f)=>new RegExp(src.replace(/@/g,L),f);
   const idLine=re(String.raw`^(@\d[A-Z]\d\d)\s*\(([A-D])\)`),gone=re(String.raw`^(@\d[A-Z]\d\d)\s+Question Deleted`,"i");
-  const sectionLine=re(String.raw`^SUBELEMENT (@\d)\s*[–-]\s*(.+?)\s*\[(\d+) Exam Questions`,"i"),groupLine=re(String.raw`^(@\d[A-Z])\s+(?:[–-]\s*)?(\D.*)$`);
+  const sectionLine=re(String.raw`^SUBELEMENT (@\d)\s*[–-]\s*(.+?)\s*(?:[–-]\s*)?\[(\d+) Exam Questions?`,"i"),groupLine=re(String.raw`^(@\d[A-Z])\s+(?:[–-]\s*)?(\D.*)$`);
+  let body=false;
   for(let i=0;i<lines.length;i++){
     const l=lines[i];let m;
-    if((m=l.match(sectionLine))){sections[m[1]]={name:m[2],exam:+m[3]};continue}
+    if((m=l.match(sectionLine))){sections[m[1]]={name:m[2],exam:+m[3]};body=true;continue}
+    if(!body)continue;
     if((m=l.match(gone))){withdrawn.push(m[1]);continue}
     if((m=l.match(idLine))){
       const block=[];for(i++;i<lines.length&&lines[i]!=="~~";i++)block.push(lines[i]);
@@ -32,6 +35,8 @@ function parsePool(file,letter){
   return {questions,withdrawn,sections,groups,problems};
 }
 
+/* Each exam's id letter. */
+const LETTER={technician:"T",general:"G",extra:"E"};
 const sha256=file=>crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const snapshotPath=exam=>path.join(__dirname,"..","pools",exam+".json");
 
@@ -66,4 +71,4 @@ function diffPools(a,b){
   for(const c in b.sections)if(!a.sections[c]||a.sections[c].exam!==b.sections[c].exam)out.push(`${c}: now ${b.sections[c].exam} exam questions`);
   return out;
 }
-module.exports={parsePool,loadPool,sha256,snapshotPath,makeSnapshot,snapshotText,diffPools};
+module.exports={LETTER,parsePool,loadPool,sha256,snapshotPath,makeSnapshot,snapshotText,diffPools};

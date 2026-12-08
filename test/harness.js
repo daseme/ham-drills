@@ -45,6 +45,8 @@ function load({exam="technician",search="",hash="",host="",data,explain=data===u
   ctx.window=ctx;
   vm.createContext(ctx);
   vm.runInContext(version.replace("const APP_VERSION","var APP_VERSION"),ctx);
+  /* An exam whose figures are a file of their own (Extra) loads it first, as its page does. */
+  if(fs.existsSync(path.join(ROOT,exam,"figures.js")))vm.runInContext(read(`${exam}/figures.js`),ctx);
   vm.runInContext(read(`${exam}/exam.js`),ctx);
   vm.runInContext(data??read(`${exam}/data.js`),ctx);
   if(explain)vm.runInContext(read(`${exam}/explain.js`),ctx);

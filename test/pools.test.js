@@ -11,10 +11,10 @@ const {parsePool,loadPool,sha256,snapshotPath,diffPools,makeSnapshot,snapshotTex
 
 const ROOT=path.join(__dirname,"..");
 const tool=(name,...args)=>spawnSync(process.execPath,[path.join(ROOT,"tools",name),...args],{encoding:"utf8"});
-const EXAMS={technician:{letter:"T",questions:409},general:{letter:"G",questions:423}};
+const EXAMS={technician:{letter:"T",questions:409,exam:35},general:{letter:"G",questions:423,exam:35},extra:{letter:"E",questions:599,exam:50}};
 const docxOf=exam=>{const s=loadPool(snapshotPath(exam)).source;const f=path.join(ROOT,"private","ncvec",s.file);return fs.existsSync(f)?f:null};
 
-for(const [exam,{letter,questions}] of Object.entries(EXAMS)){
+for(const [exam,{letter,questions,exam:size}] of Object.entries(EXAMS)){
   test(`${exam}: the snapshot records its source and holds the whole pool`,()=>{
     const s=JSON.parse(fs.readFileSync(snapshotPath(exam),"utf8"));
     assert.match(s.source.sha256,/^[0-9a-f]{64}$/);
@@ -24,7 +24,7 @@ for(const [exam,{letter,questions}] of Object.entries(EXAMS)){
     assert.match(s.source.saved,/^\d{4}-\d\d-\d\d$/);
     assert.equal(Object.keys(s.questions).length,questions);
     for(const [id,q] of Object.entries(s.questions)){assert.match(id,new RegExp(`^${letter}\\d[A-Z]\\d\\d$`));assert.equal(q.opts.length,4);assert.ok(q.ans>=0&&q.ans<=3)}
-    assert.equal(Object.values(s.sections).reduce((a,x)=>a+x.exam,0),35);
+    assert.equal(Object.values(s.sections).reduce((a,x)=>a+x.exam,0),size);
     /* The layout is one question per line, so a change diffs as the questions it touched. */
     assert.equal(fs.readFileSync(snapshotPath(exam),"utf8").replace(/\r\n/g,"\n"),snapshotText(s));
   });

@@ -2,19 +2,19 @@
    originals, and every question's id, stem, options and answer against the official pool. The pool is the committed
    snapshot pools/<exam>.json unless a .docx is given, in which case the snapshot must also be that file's.
      node tools/pool-check.js                                   (Technician, against pools/technician.json)
-     node tools/pool-check.js general                           (against pools/general.json)
+     node tools/pool-check.js general                           (against pools/general.json; extra likewise)
      node tools/pool-check.js general private/ncvec/general-2023-2027-errata6-feb4-2026.docx
    While an exam's sections are still being written, sections absent from data.js are reported as "not yet added",
    not as failures; a section that is present must hold every live question of its pool section. Questions withdrawn
    by errata are skipped. --data <file> checks another data file (for tests). Exits 1 on any failure. */
 "use strict";
 const fs=require("fs"),path=require("path"),vm=require("vm");
-const {loadPool,sha256,snapshotPath,diffPools}=require("./pool-parse");
+const {LETTER,loadPool,sha256,snapshotPath,diffPools}=require("./pool-parse");
 
 const ROOT=path.join(__dirname,"..");
 const args=process.argv.slice(2),flag=k=>{const i=args.indexOf(k);return i<0?null:args.splice(i,2)[1]};
 const dataFile=flag("--data");
-const exam=["technician","general"].includes(args[0])?args.shift():"technician";
+const exam=LETTER[args[0]]?args.shift():"technician";
 const file=args[0]||(fs.existsSync(snapshotPath(exam))?snapshotPath(exam):null);
 
 const ctx={window:{}};vm.createContext(ctx);

@@ -9,7 +9,7 @@ One shared app, and a folder per exam holding that exam's settings and questions
 | index.html | The splash page at /ham-drills/: a link to each exam's app and to the Technician demo, two facts in the footer (no account, works offline) and links to Resources, HamTube and About |
 | about.html | Who built the site and why, what it is and is not, where progress lives, where to report a problem; off the splash, no script, not cached |
 | resources.html | A page of outward links off the splash: the ARRL, Bay Area clubs, NERT and CERT, the FEMA courses; no script, not cached |
-| sitemap.xml | The six pages, with absolute addresses, for Google Search Console; nothing links to it |
+| sitemap.xml | The seven pages, with absolute addresses, for Google Search Console; nothing links to it |
 | app/app.js, app/app.css | The whole app: script and styles, shared by every exam; names no exam |
 | app/sw-core.js | The service worker every exam shares |
 | technician/index.html | The Technician page: preloads the fonts, then loads version.js, its exam.js and data.js, then app.js, all deferred |
@@ -18,16 +18,18 @@ One shared app, and a folder per exam holding that exam's settings and questions
 | technician/explain.js | `window.EXPLAIN` (the longer explanation for each question); app.js fetches it after the first screen, so a first visit has less to download before home |
 | technician/sw.js, technician/manifest.webmanifest | Technician's cache name, then the shared worker; its home-screen install |
 | general/ | The same files for General: its own exam.js (storage `hamgeneral:`, cache `hamdrills-general-v`, figure G7-1, the band chart, no demo) and data.js (G1 to G0, Math, Bands, Edges and Facts, 423 pool questions) |
+| extra/ | The same files for Amateur Extra: its own exam.js (storage `hamextra:`, cache `hamdrills-extra-v`, 50 questions with 37 to pass, no demo), data.js (E1 to E0 and Math, 599 pool questions) and figures.js, the ten pool figures as `window.EXAM_FIGS`, loaded before exam.js and precached through `self.EXAM_FILES` |
 | forward/ | The content of the daseme/ham-technicians-drills repository: the old address forwards here, and its last service worker retires the old offline copy |
 | general/ohms-law-drill.html | A standalone Ohm's law and power drill: generated problems, worked solutions, its own tallies in `hamgeneral:ohms`; linked from the Math deck through `EXAM_CONFIG.extras` and precached through `self.EXAM_FILES` in general/sw.js |
 | wrangler.jsonc, .assetsignore | Cloudflare's settings for serving the repository at hamlearn.org, and the list of what it leaves out (tests, tools, docs); GitHub Pages ignores both |
 | version.js | `APP_VERSION`, the one version number for the repo; read by the footers and the service workers |
 | icons/, fonts/ | Shared icons and bundled typefaces; icons/og.png is the 1200 by 630 share image every page's Open Graph tags name, not precached |
 | pools/ | A snapshot of each exam's official pool, parsed from the NCVEC .docx with its source recorded (file, SHA-256, link, the page's file list); one question per line |
-| tools/pool-check.js | Checks an exam's data.js (`technician` or `general`) against its snapshot, every question; given the .docx, also checks the snapshot is that file's |
+| tools/pool-check.js | Checks an exam's data.js (`technician`, `general` or `extra`) against its snapshot, every question; given the .docx, also checks the snapshot is that file's |
 | tools/pool-snapshot.js, tools/pool-fetch.js | Write a snapshot from a .docx; download the pools from the NCVEC and compare them with the snapshots (by hand: the NCVEC's Cloudflare refuses GitHub's runners, so the pool-watch workflow is manual) |
 | tools/data-format.js | Writes data.js and explain.js in their fixed layout, one question or explanation per line; `--check` is what CI runs |
 | tools/pool-parse.js, tools/pool-import.js | Read an NCVEC pool .docx; print one section as a data.js deck skeleton, stems and options verbatim |
+| tools/figure-svg.js | Writes an exam's figures.js from the NCVEC's own SVG drawings of the pool figures: classes and ids made each figure's own, black to currentColor, label clip boxes dropped |
 | tools/docx-text.js | Reads a .docx's paragraphs with no dependencies (a .docx is a zip) |
 | tools/og-image.mjs | Draws icons/og.png in headless Chrome from the bundled fonts; run by hand when its wording changes |
 | test/ | Node tests; test/harness.js loads app/app.js with an exam's files into a stub page |
@@ -39,9 +41,9 @@ Every page's head carries a description, a canonical address and Open Graph tags
 
 ## Data
 
-Each deck in `DECKS` has an `id` (`t1` … `t0` or `g1` … `g0`, `math`, and `symbols` for Technician), a display `code`, a `name`, and `exam`, the number of the 35 exam questions it supplies (0 for Math and Symbols, whose questions already sit in the pool sections). Question decks hold:
+Each deck in `DECKS` has an `id` (`t1` … `t0`, `g1` … `g0` or `e1` … `e0`, `math`, and `symbols` for Technician), a display `code`, a `name`, and `exam`, the number of the exam questions it supplies (35 in all, 50 for Extra) (0 for Math and Symbols, whose questions already sit in the pool sections). Question decks hold:
 
-- `Q`: questions as `[id, stem, [four options], answer index, short note, figure?]`. Text is HTML.
+- `Q`: questions as `[id, stem, [four options], answer index, short note, figure?]`. Text is HTML. The figure is the key of a drawing in `EXAM_CONFIG.figures.FIGS`. The pool parser finds it from "Figure E7-1" in the stem; three Extra stems hide it (E7G02 "the circuit in E7-3", E7G07 "Figure E73", E9B04 "Figure E92") and carry the field by hand.
 - `G`: group names, keyed by the three-character group (`T1A`).
 - `P` and `CON`: the primers ("basics") as `[title, html]`, and which primer each question belongs to.
 - Math adds `F` (worked formulas) and `cheat` (a formula sheet). An `F` entry is `[formula, legend, steps?, mistakes?]`: a step is `[rule in words, calculation]` or a heading string, and the mistakes map a wrong option's index (in the pool's order) to a note naming the slip that produces it. The box shows wherever the question is drilled, its pool section included (`mathF`). Symbols has `S` instead of `Q`: `{n, def, f, d, t}` per symbol. A flash-card deck has `flash` instead: `{n, a, t, k?, p?, q?}` per card (name, the back's text, a hook, a short key, the card's own prompt line, source question ids); the key, or the name when there is none, is the card's review-record key, so `srs:edges` reads `{"40-range":{...}}` and `srs:facts` reads `{"faa":{...}}`, where the `n` inside is the answer count as on every record. Give a card a key when its name might be reworded, since a renamed key resets the card. A flash deck may set `prompt`, the line above every card's name, which a card's `p` overrides. A deck rebuilt from different cards sets `gen` (Edges is 2): badges carry the deck's generation, and one from another generation is dropped at startup and ignored on import, since "every card seen" meant other cards. `EXAM_CONFIG.art[deck id]` may map a card to a drawing: General's Edges deck gets the bar of the band a card names or answers with.
@@ -49,7 +51,7 @@ Each deck in `DECKS` has an `id` (`t1` … `t0` or `g1` … `g0`, `math`, and `s
 
 Explanations and notes follow plain-language limits (ISO 24495-1, with ASD-STE100's countable rules as house limits): no sentence over 25 words, no paragraph over 6 sentences, the active voice where it names who does what; test/plain-language.test.js checks every piece of learner-facing text: explanations, notes, primers, cards, symbols, math steps, intros and cheat sheets. The pool's own question text is exempt.
 
-data.js and explain.js were produced once from the NCVEC pool and are maintained by hand, one question or explanation per line so a fix diffs as the lines it touched; `tools/data-format.js` rewrites the layout and CI refuses a file that strays from it. `tools/pool-check.js` is what keeps the content honest: every push compares every question with the committed snapshot of the official pool, and both exams match their current release exactly. `tools/pool-fetch.js`, run by hand, re-downloads the pools from the NCVEC and fails when a file or the NCVEC's file list changes.
+data.js and explain.js were produced once from the NCVEC pool and are maintained by hand, one question or explanation per line so a fix diffs as the lines it touched; `tools/data-format.js` rewrites the layout and CI refuses a file that strays from it. `tools/pool-check.js` is what keeps the content honest: every push compares every question with the committed snapshot of the official pool, and all three exams match their current release exactly. `tools/pool-fetch.js`, run by hand, re-downloads the pools from the NCVEC and fails when a file or the NCVEC's file list changes.
 
 ## Storage
 
@@ -81,7 +83,7 @@ The same files are served at https://daseme.github.io/ham-drills/ (GitHub Pages)
 
 At the old address (`MOVE.from`) home offers the move while `MOVE.open` is true (it has been since version 85); with it false, `?move` in the address still shows it. `moveUrl` puts the export, as base64url, after `#move=` in a link to the same exam at `MOVE.to`; a fragment is never sent to a server. The old address records the day in `moved` and from then on shows a line pointing to the new one. On arrival the app takes the fragment out of the address, checks it is this exam's backup and holds it in `ARRIVING`; home asks, and only "Bring it over" calls `importData`. Since an import merges, a second move or a move onto newer progress loses nothing.
 
-One move carries both exams. Each exam.js lists the other exams in `others` (id, namespace, backup name, short name; test/move.test.js keeps them matching). `alsoMoving` packs another exam's stored values as they are, in the shape of a backup, under `also`, and the old address marks that exam `moved` too. On arrival, "Bring it over" stores each such backup under `hammove:<exam id>`, outside any exam's namespace; that exam's own app, which has the decks to check the records against, imports it at its next start (`takeWaiting`) and removes it. An iPhone home-screen icon keeps its own storage apart from Safari's, so a learner there moves by Export progress and Import progress instead.
+One move carries every exam. Each exam.js lists the other exams in `others` (id, namespace, backup name, short name; test/move.test.js keeps them matching). `alsoMoving` packs another exam's stored values as they are, in the shape of a backup, under `also`, and the old address marks that exam `moved` too. On arrival, "Bring it over" stores each such backup under `hammove:<exam id>`, outside any exam's namespace; that exam's own app, which has the decks to check the records against, imports it at its next start (`takeWaiting`) and removes it. An iPhone home-screen icon keeps its own storage apart from Safari's, so a learner there moves by Export progress and Import progress instead.
 
 ## Scheduler
 
@@ -116,7 +118,7 @@ From the day after the exam date (`askPassed`), home shows a card asking whether
 
 ## Estimate
 
-`estimate` returns a low and a high for the 35-question exam. Each pool section contributes its exam count times a weighted share of its cards: mastered, answered right at least once, missed, or unseen. Two weightings (`EST_W`) give the range; unseen cards count as a guess (0.25) in both. It also names the two sections with the most to gain.
+`estimate` returns a low and a high for the exam (35 questions, 50 for Extra). Each pool section contributes its exam count times a weighted share of its cards: mastered, answered right at least once, missed, or unseen. Two weightings (`EST_W`) give the range; unseen cards count as a guess (0.25) in both. It also names the two sections with the most to gain.
 
 ## Badges
 
@@ -134,7 +136,7 @@ At two stopping points a section drill names where to go next (`moveOn`): the fi
 
 ## Practice exam
 
-`examDraw` picks one random question from each group in pool order, 35 in all, which is how the real exam is built; both pools have exactly 35 groups and each section's group count equals its exam count. The screen is a continuous scroll of every card: the current one full size with an amber border and shadow, the rest at 70% opacity and 97% size, with `aria-current` on the current card and the keyboard-shortcut id `ans` on its answers alone. A tap or a keyboard focus makes a card current. `examScore` turns the picks into right, missed (with the answer given) and per-section counts; unanswered counts as wrong. Results never touch the review records; the misses are offered as a list drill, which does.
+`examDraw` picks one random question from each group in pool order, which is how the real exam is built: 35 in all, 50 for Extra. Every pool has exactly as many groups as its exam has questions, and each section's group count equals its exam count. The screen is a continuous scroll of every card: the current one full size with an amber border and shadow, the rest at 70% opacity and 97% size, with `aria-current` on the current card and the keyboard-shortcut id `ans` on its answers alone. A tap or a keyboard focus makes a card current. `examScore` turns the picks into right, missed (with the answer given) and per-section counts; unanswered counts as wrong. Results never touch the review records; the misses are offered as a list drill, which does.
 
 ## App icon badge
 

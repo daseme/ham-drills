@@ -6,9 +6,9 @@ const fs=require("fs"),path=require("path"),vm=require("vm");
 
 const ROOT=path.join(__dirname,"..");
 const page=()=>fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
-/* General is linked once it has at least one section to drill. */
-function generalLive(){
-  const f=path.join(ROOT,"general","data.js");if(!fs.existsSync(f))return false;
+/* An exam is linked once it has at least one section to drill. */
+function live(exam){
+  const f=path.join(ROOT,exam,"data.js");if(!fs.existsSync(f))return false;
   const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(f,"utf8"),ctx);
   return (ctx.window.DECKS||[]).some(d=>d.exam>0);
 }
@@ -18,7 +18,11 @@ test("splash links to the Technician app",()=>{
 });
 
 test("splash links to General only once General has a section",()=>{
-  assert.equal(/href="general\/"/.test(page()),generalLive());
+  assert.equal(/href="general\/"/.test(page()),live("general"));
+});
+
+test("splash links to Extra only once Extra has a section",()=>{
+  assert.equal(/href="extra\/"/.test(page()),live("extra"));
 });
 
 test("splash uses no storage and registers no worker",()=>{

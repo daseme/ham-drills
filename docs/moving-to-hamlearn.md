@@ -5,13 +5,13 @@ The drills have a new address, **hamlearn.org**. The old address, `daseme.github
 ## Android
 
 1. Open the drills the way you always do.
-2. On the home screen, tap **Move my progress to hamlearn.org**. If you study both Technician and General, one tap moves both.
+2. On the home screen, tap **Move my progress to hamlearn.org**. If you study more than one exam, one tap moves them all.
 3. The new address opens and asks **Bring your progress here?** Tap **Bring it over**.
 4. Check that the sections, the number due and the badges look right.
 5. Install the new one: tap the three-dot menu at the top right, then **Install app** (some phones say **Add to Home screen**), then **Install**.
 6. Open the drills from the new icon from now on, and remove the old icon.
 
-If you study both exams, open the other exam's drills at hamlearn.org once; its progress is waiting there. Install it the same way.
+If you study more than one exam, open each other exam's drills at hamlearn.org once; its progress is waiting there. Install it the same way.
 
 ## iPhone and iPad
 
@@ -24,7 +24,7 @@ An iPhone keeps a home-screen app's progress apart from Safari's, so the move bu
 5. Open the new icon. At the bottom of the home screen, tap **Import progress** and choose the file you saved.
 6. Check that the sections, the number due and the badges look right, then remove the old icon.
 
-If you study both exams, do these steps once for each. Each exam has its own icon and its own backup file.
+If you study more than one exam, do these steps once for each. Each exam has its own icon and its own backup file.
 
 ## If something looks wrong
 

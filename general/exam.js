@@ -121,7 +121,7 @@ return {
   id:"general",ns:"hamgeneral:",demoNs:null,cachePrefix:"hamdrills-general-v",
   exportApp:"hamdrill-general",exportName:"ham-general",
   /* The other exams' drills on this site, as their own exam.js names them: a move to the new address carries their progress too. */
-  others:[{id:"technician",ns:"hamdrill:",app:"hamdrill",name:"Technician"}],
+  others:[{id:"technician",ns:"hamdrill:",app:"hamdrill",name:"Technician"},{id:"extra",ns:"hamextra:",app:"hamdrill-extra",name:"Extra"}],
   shortName:"General",over:"Amateur Radio Service",title:"General Class Operator License",studyTitle:"General study guide",
   poolYears:"2023-2027",aboutFacts:"FCC license class General, exam Element 3, radio service code HG.",
   /* Home's line on exam day. From the ARRL VEC's "What to Bring to an Exam Session", read December 2026. */
@@ -130,7 +130,7 @@ return {
   passed:{steps:["Keep the certificate the examiners give you, on paper or by email. It is your proof until the FCC database shows the upgrade.",
       "Already licensed? You can use your new bands today. Add /AG after your call sign until the database catches up.",
       "An upgrade has no FCC fee."],
-    links:[["FCC license search","https://wireless2.fcc.gov/UlsApp/UlsSearch/searchLicense.jsp"],["Clubs and resources","../resources.html"]]},
+    links:[["FCC license search","https://wireless2.fcc.gov/UlsApp/UlsSearch/searchLicense.jsp"],["Clubs and resources","../resources.html"],["Start on Extra","../extra/"]]},
   examQ:35,pass:26,sections:10,idLetter:"G",mathGroups:["G5B","G5C"],
   figures:{FIGS,FIG_KEY},
   /* The Bands deck's cheat sheet is drawn here rather than kept as text in data.js; bands is the table it is drawn from. */

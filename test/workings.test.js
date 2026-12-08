@@ -8,9 +8,10 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {load}=require("./harness");
 
-for(const exam of ["technician","general"]){
+for(const exam of ["technician","general","extra"]){
   test(`${exam}: every math question's steps and mistake notes are well formed`,()=>{
     const a=load({exam}),m=a.run("DECK.math");
+    assert.ok(m&&m.Q.length>10,"a math deck");
     for(const q of m.Q){const F=m.F[q[0]];
       assert.ok(Array.isArray(F)&&F.length>=2&&F.length<=4,q[0]);
       if(F[2]){assert.ok(F[2].length,q[0]);

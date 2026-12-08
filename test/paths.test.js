@@ -6,7 +6,7 @@ const assert=require("node:assert/strict");
 const fs=require("fs"),path=require("path"),vm=require("vm");
 
 const ROOT=path.join(__dirname,"..");
-const EXAMS=["technician","general"].filter(e=>fs.existsSync(path.join(ROOT,e,"sw.js")));
+const EXAMS=["technician","general","extra"].filter(e=>fs.existsSync(path.join(ROOT,e,"sw.js")));
 
 /* Top-level consts become readable globals, so the test can see the worker's file list and version. */
 const globals=src=>src.replace(/\bconst (APP_VERSION|FILES|VERSION)\b/g,"var $1");
